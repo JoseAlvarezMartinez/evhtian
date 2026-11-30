@@ -1,11 +1,11 @@
 # EVHTIAN · Plan de Meta Ads
 
-Estado: **Fase 3b lista: 6 anuncios en BORRADOR (período $65.000), sin errores (nada publicado).** Publicar solo TOFU; MOFU y BOFU esperan público.
-Última actualización: 2026-11-27.
+Estado: **Desde el 28/11 corre la campaña `EVH_TOFU_Leads-WhatsApp_BA_2026-12` (Clientes potenciales, optimiza por clic a WhatsApp, enlace al Terra bordó).** La campaña TOFU de Ventas quedó en pausa. MOFU y BOFU en pausa hasta que tengan público. Ver «Registro de cambios en vivo».
+Última actualización: 2026-11-28.
 
 | Fase | Estado |
 |---|---|
-| 0 · Auditoría y tracking | **Confirmada** 2026-11-27 (Pixel en producción). CAPI publicada pero sin token: todavía no manda eventos del servidor |
+| 0 · Auditoría y tracking | **Confirmada** 2026-11-27 (Pixel en producción). **CAPI activa** desde 2026-11-27 ~16:00 ART (token cargado en Vercel; Meta registra eventos del servidor) |
 | 1 · Estrategia del embudo | Aprobada. BOFU va al sitio (WhatsApp no vinculado, decisión de la dueña) |
 | 2 · Creativos (Nano Banana Pro) | **Aprobados** (versión 2, 2026-11-27) |
 | 3 · Creación en Meta Ads (en pausa) | **Hecha** (2026-11-27): 6 públicos, 3 campañas, 3 conjuntos, 9 anuncios en borrador |
@@ -590,6 +590,132 @@ Todos con parámetros UTM (`utm_campaign={{campaign.name}}`, etc.) y las mejoras
 6. [ ] Día 8: TOFU de $21.000 a $15.000 por día y MOFU de $4.000 a $6.000.
 7. [ ] 7/12 y 20/12: cambiar el precio en el sitio (los anuncios cambian solos).
 8. [ ] Cargar cada venta cerrada en la planilla (con el código EVH-) y subirla una vez por semana.
+
+## Registro de cambios en vivo
+
+### 2026-11-28 · día 2 del TOFU (la dueña pidió «hacé lo óptimo para empezar a vender»)
+
+**Lectura antes del cambio** (27/11 15:44 → 28/11 08:49, $3.253 gastados): 37 clics → 21 visitas → 18 vieron
+un ambo → 0 carritos, 0 pedidos. En el Pixel no hubo ningún `AddToCart` ni `InitiateCheckout` desde el
+lanzamiento, de nadie (el código está bien: es que nadie agregó). Audience Network se llevó el 47% del gasto
+y casi todas las «interacciones» (reacciones reales: 1). Meta eligió el carrusel (96% del gasto).
+
+**Cambios**
+- Conjunto nuevo `EVH_TOFU_Mujeres22-55_CABA40km-LaPlata_Carrito` (120254162031060652), duplicado del
+  original, **optimiza por `AddToCart`** (Meta no deja cambiar el evento en un conjunto publicado). El de
+  `InitiateCheckout` no junta datos: 0 eventos en 2 días; carrito es el paso más frecuente que sigue cerca de
+  la compra. Se vuelve a `InitiateCheckout`/`Lead` cuando haya ~50 pedidos por semana.
+- **Ubicaciones: solo Facebook e Instagram** (feed, historias, reels, Marketplace, Explorar, perfil). Fuera
+  Audience Network, estados de WhatsApp, Threads, columna derecha, búsqueda y videos in-stream.
+- Anuncios en el conjunto nuevo: carrusel `EVH_TOFU_carrusel-essential_P65k` (120254162031070652) **activo**,
+  termina solo el 6/12 23:59; mejoras de Meta apagadas (incluidas extensiones del sitio y «revelar detalles»,
+  que la duplicación había prendido). La imagen de marca (120254162031080652) quedó **en pausa**: la copia
+  traía puntos de venta generados por Meta («Rayón, nylon y spandex», «Asesoramiento personalizado») que el
+  conector no deja apagar en ese formato; editarlo en el Administrador si se quiere usar.
+- Conjunto original (120254150235200652) **en pausa** (también quedó con ubicaciones FB+IG).
+- Presupuesto sin cambios: $21.000/día en la campaña.
+
+**Qué mirar:** a los ~$20.000–30.000 de gasto del conjunto nuevo (1–2 días). Si sigue en 0 carritos, el
+freno está en la página (el botón «Agregar» queda a 3 pantallas de la foto en el celular) o en el precio,
+no en los anuncios.
+
+### 2026-11-28 · anuncio de precio Black Friday (imagen de la dueña)
+
+**Lectura** (desde el lanzamiento, ~$10.000 gastados en total): conjunto `_Carrito` $6.476 · 943 impresiones ·
+CTR 2,0% · CPM $6.867 · 14 clics → 6 visitas → 0 carritos. El CTR del conjunto viejo (6%) estaba inflado por
+Audience Network. El carrusel muestra colores pero no el precio: faltaba una pieza con la oferta a la vista.
+
+**Cambio:** anuncio nuevo `EVH_TOFU_blackfriday-precio_P65k` (120254163260380652, creativo 1710717457091951) en
+el conjunto `_Carrito`, al lado del carrusel. Imagen `publiAmboBF.jpg` (hash `0e2adc57b1f0bcf82a6a255ce0ba3278`,
+1547×1920), 3 textos + 5 títulos (Meta combina), botón **Comprar**, enlace a la home con UTM, mejoras automáticas
+de Meta apagadas, termina solo el 6/12 23:59. Publicado activo; quedó en revisión.
+La versión 9:16 (`creativos/v3/EVH_TOFU_blackfriday_9x16.jpg`) no se subió: en stories y reels Meta muestra la 4:5
+con relleno. Si se sube, crear un segundo anuncio (no editar este, para no reiniciar la revisión).
+
+**Mismo día, pedido de la dueña: «dejá solo el que acabás de crear».** Aprobado por Meta y entregando. Pausados: carrusel
+`_Carrito` (120254162031070652) y los dos anuncios del conjunto original ya pausado (120254150336170652, 120254153392480652).
+Queda **un solo anuncio activo** en toda la cuenta. La versión 9:16 se descartó (no se crea el segundo anuncio).
+
+**Presupuesto TOFU: $21.000 → $25.000 por día** (pedido de la dueña, 28/11). Verificado en Meta. El estado «en preparación»
+que se veía es transitorio tras cada cambio: el anuncio ya había gastado $3.727 hoy (639 impresiones, 11 clics).
+Con saldo prepago, a $25.000/día los fondos cargados el 27/11 alcanzan hasta ~el 3/12: recargar antes.
+
+### 2026-11-28 12:10 · auditoría técnica del anuncio activo (pedido de la dueña)
+
+**Lectura** (desde el lanzamiento, campaña TOFU $19.987): 97 clics → 57 visitas → 0 carritos atribuidos.
+Anuncio Black Friday: $9.417 · CTR de salida 2,2% (bueno) · 35 clics → 21 visitas → **solo 6 vieron un ambo**.
+Por ubicación (conjunto `_Carrito`): Reels de IG el mejor (CTR 3,8%); feed de IG el peor (CTR 1,0%, 39% del gasto).
+
+**Pixel de todo el sitio, 28/11 hasta las 12:00** (orgánico + anuncios): 162 vistas de ambo · 46 eligieron color o
+talle · **~14–19 clics a WhatsApp (`Contact`)** · **0 `AddToCart`**. El 27/11 hubo 2 carritos en total.
+Probado en producción (celular): el talle se elige, el ambo entra al carrito y el evento llega a la API de
+Conversiones → **el sitio funciona**. La clienta prefiere consultar por WhatsApp antes que usar el carrito.
+(Esta prueba dejó 1 `CustomizeProduct` + 1 `AddToCart` de prueba con `utm_source=test_claude`.)
+
+**Diagnóstico**
+1. El conjunto optimiza por `AddToCart`, un evento que casi nadie hace en el sitio (2 en total): Meta optimiza
+   a ciegas. El evento con volumen y cercano a la venta es `Contact` (clic a WhatsApp).
+2. Meta **no permite `Contact` en una campaña de Ventas** (probado: solo acepta carrito, pago, compra, registro,
+   ver contenido, etc.). Para optimizar por WhatsApp hace falta una campaña de **Clientes potenciales**.
+3. La imagen muestra el **Terra bordó** pero el anuncio lleva a la **home**: el 71% no llega a ninguna ficha.
+   Hay que llevarlo a `https://evhtian.com.ar/ambos/terra/?color=bordo` (el color ya viene elegido).
+
+**Hecho (la dueña: «hacé lo que consideres más óptimo», 28/11 ~12:30)**
+
+| Objeto | Nombre | ID |
+|---|---|---|
+| Campaña (Clientes potenciales, $25.000/día, menor costo) | `EVH_TOFU_Leads-WhatsApp_BA_2026-12` | 120254163927710652 |
+| Conjunto (optimiza por `Contact`, termina 6/12 23:59) | `EVH_TOFU_Mujeres22-55_CABA40km-LaPlata_WhatsApp` | 120254163929230652 |
+| Anuncio (creativo 4735527773351702) | `EVH_TOFU_blackfriday-precio-terra_P65k` | 120254163934920652 |
+
+- Mismo público que antes (mujeres, sugerencia 22–55, CABA 40 km + La Plata 15 km, excluye `EVH_CA_Web_Lead_30d`,
+  Advantage+ audiencia), solo Facebook e Instagram. Atribución 7 días clic + 1 día vista.
+- Mismo anuncio Black Friday (imagen `0e2adc57…`, 3 textos + 5 títulos, botón Comprar, UTM), ahora con enlace a
+  `https://evhtian.com.ar/ambos/terra/?color=bordo`. Mejoras automáticas de Meta apagadas (verificado: ninguna activa).
+- El código de WhatsApp sigue siendo `EVH-T…` (el nombre de la campaña contiene `TOFU`).
+- Campaña vieja `EVH_TOFU_Ventas-Lead_BA_2026-12` **en pausa** (y con fin 28/11 23:59). No se pudo programar el
+  traspaso a medianoche: este tipo de campaña no acepta fechas por anuncio, el conjunto viejo no puede durar menos de
+  24 h y el inicio de un conjunto publicado no se puede editar. Por eso la nueva arranca apenas Meta apruebe el anuncio.
+- Al publicar quedó **en revisión**, sin errores. Es el único anuncio activo de la cuenta.
+
+**Qué mirar:** a los 3–4 días (~$75.000–100.000): costo por `Contact` y conversaciones reales con código `EVH-T`.
+Si hay ~50 `Contact` por semana, el conjunto sale de aprendizaje. Hoy puede gastar más de $25.000 en total (la vieja
+ya gastó ~$20.000 antes de pausarla): el saldo prepago alcanza hasta ~el 2–3/12, recargar antes.
+El 6/12 hay que armar el anuncio de $130.000 (desde el 7/12) en este conjunto nuevo, con su propia fecha de fin.
+
+### 2026-11-29 13:13 · primera lectura de la campaña WhatsApp (~25 h)
+
+| | Total | 28/11 (desde 12:30) | 29/11 (hasta 13:13) |
+|---|---|---|---|
+| Gasto | $29.716 | $11.419 | $18.297 |
+| Impresiones / alcance | 3.566 / 3.201 (frec. 1,1) | 2.131 | 1.435 |
+| CPM | $8.333 | $5.359 | **$12.750** |
+| Clics al enlace (CTR) | 113 (3,2%) · $263 c/u | 50 | 63 |
+| Visitas a la página | 100 (88% de los clics) | 42 | 58 |
+| Vieron un ambo | 119 | 48 | 71 |
+| Clics a WhatsApp (`Contact`) | **5 · $5.943 c/u** | 1 · $11.419 | 4 · $4.574 |
+
+- El cambio de enlace funcionó: antes 21 visitas → 6 vieron un ambo; ahora 100 visitas → 119 vistas de ambo.
+- Cuello de botella: 100 visitas → 5 clics a WhatsApp (5%).
+- Referencia: si cierra 1 de cada 3 consultas, el objetivo por `Contact` es ~$3.300 y el equilibrio ~$6.700.
+  Hoy está entre los dos. Muestra chica (5): no tocar nada hasta ~1/12.
+- Por ubicación: feed de Facebook 3 de los 5 `Contact` (~$2.700 c/u); historias de Facebook CPM $30.292.
+  Muy poco dato para excluir ubicaciones.
+- Saldo prepago estimado: $150.216 cargados − $51.354 gastados en noviembre ≈ $99.000 (antes de impuestos).
+  A $25.000/día alcanza hasta ~el 2/12; para llegar al 6/12 faltan ~$85.000.
+- Falta el dato clave: cuántas conversaciones con código `EVH-T` llegaron y cuántas compraron.
+- **Respuesta de la dueña (29/11): llegó 1 solo mensaje del anuncio.** El pixel confirma los clics (≈8 `Contact`
+  en todo el sitio desde el 28/11 12:30, navegador + servidor deduplicados; 5 atribuidos al anuncio): no es un
+  error de medición. De 5 que tocaron WhatsApp, 1 mandó el mensaje. El 79% del tráfico es Android, desde el
+  navegador interno de Facebook/Instagram. Costo hasta ahora: ~$29.700 por conversación (equilibrio por venta ~$20.000).
+  Propuesto: anuncios que abran WhatsApp directo (requiere vincular el número a la página; antes la dueña no quiso).
+
+**Decisión (29/11 ~13:30, dueña: «Sí, bajalo»):** presupuesto de la campaña `EVH_TOFU_Leads-WhatsApp_BA_2026-12`
+**$25.000 → $12.000 por día** (verificado en Meta). Hoy ya gastó más de $12.000, así que no gasta más hasta mañana.
+El saldo prepago (~$99.000) alcanza más o menos justo hasta el 6/12, cuando el conjunto termina solo.
+Plan acordado: la dueña sube contenido a Instagram (tiene 5 publicaciones; meta 12–15 antes del 20/12);
+7–19/12 (precio $130.000) **sin anuncios**; desde el 20/12 (precio $85.000) volver con anuncios y videos propios.
+→ Ya no hace falta armar el anuncio de $130.000 el 6/12.
 
 ## Optimización 7 / 14 / 30 días
 

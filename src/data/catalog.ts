@@ -141,43 +141,53 @@ export const sizes: SizeId[] = ['XS', 'S', 'M', 'L'];
 
 export interface SizeRow {
   size: SizeId;
+  /** Medidas del cuerpo en cm (rango «mín–máx»). */
   busto: string;
   cintura: string;
   cadera: string;
+  /** Medidas de la prenda en cm: largo de la chaqueta y entrepierna del pantalón. */
+  largo: number;
+  entrepierna: number;
 }
 
-/**
- * Margen que se suma a las medidas de cada talle por la elasticidad de la bengalina:
- * el mínimo baja 5 cm y el máximo sube 10 cm (pedido de la dueña, 2026-11-26).
- */
-export const sizeStretch = { below: 5, above: 10 };
+/** Cuánto se estira la bengalina, en cm (aviso debajo de la tabla de talles). */
+export const fabricStretchCm = 20;
 
 type Range = [min: number, max: number];
-const stretched = ([min, max]: Range) => `${min - sizeStretch.below}–${max + sizeStretch.above}`;
-const row = (size: SizeId, busto: Range, cintura: Range, cadera: Range): SizeRow => ({
+const range = ([min, max]: Range) => `${min}–${max}`;
+const row = (size: SizeId, busto: Range, cintura: Range, cadera: Range, largo: number, entrepierna: number): SizeRow => ({
   size,
-  busto: stretched(busto),
-  cintura: stretched(cintura),
-  cadera: stretched(cadera),
+  busto: range(busto),
+  cintura: range(cintura),
+  cadera: range(cadera),
+  largo,
+  entrepierna,
 });
 
 /**
- * Medidas del cuerpo en cm, por modelo (se toman alrededor del cuerpo, como un cinturón).
- * Se cargan las medidas que pasó la dueña; la tabla publicada les suma `sizeStretch`.
+ * Tablas de talles por modelo, tal cual las guías que pasó la dueña (2026-11-30).
+ * Busto, cintura y cadera son medidas del cuerpo, tomadas alrededor del cuerpo como un cinturón;
+ * se publican sin margen extra (la elasticidad se explica en el aviso de abajo de la tabla).
  * Un modelo sin medidas no muestra guía de talles: la consulta de talle va por WhatsApp.
  */
 export const sizeCharts: Partial<Record<ModelId, SizeRow[]>> = {
   essential: [
-    row('XS', [86, 92], [66, 72], [94, 99]),
-    row('S', [92, 97], [72, 78], [99, 104]),
-    row('M', [97, 102], [78, 84], [104, 110]),
-    row('L', [102, 108], [84, 90], [110, 116]),
+    row('XS', [87, 92], [62, 67], [86, 91], 63, 75),
+    row('S', [87, 92], [68, 70], [92, 95], 65, 78),
+    row('M', [93, 96], [71, 75], [96, 100], 67, 81),
+    row('L', [97, 102], [76, 82], [101, 106], 69, 82),
   ],
   terra: [
-    row('S', [84, 90], [72, 78], [88, 93]),
-    row('M', [90, 96], [78, 84], [93, 99]),
-    row('L', [96, 104], [84, 92], [99, 107]),
+    row('S', [86, 93], [66, 74], [83, 89], 60, 77),
+    row('M', [94, 97], [75, 78], [90, 94], 62, 77),
+    row('L', [98, 104], [79, 86], [95, 101], 64, 78),
   ],
+};
+
+/** Cintura del pantalón de cada modelo, para el aviso de la tabla («… y el pantalón tiene …»). */
+export const sizeWaist: Record<ModelId, string> = {
+  essential: 'cintura elastizada que no aprieta',
+  terra: 'cintura elastizada con cordón',
 };
 
 export const sizeChartFor = (model?: string): SizeRow[] => (model ? (sizeCharts[model as ModelId] ?? []) : []);

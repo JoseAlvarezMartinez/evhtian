@@ -1,0 +1,62 @@
+---
+/**
+ * Medidas de la prenda (largo de chaqueta y entrepierna) por talle, debajo de la tabla de medidas del cuerpo.
+ * La usan la sección de talles (Sizes) y el modal de la guía (SizeGuide).
+ */
+import type { SizeRow } from '../data/catalog';
+
+interface Props {
+  rows: SizeRow[];
+}
+const { rows } = Astro.props;
+---
+<table class="garment">
+  <caption>Medidas de la prenda, en cm</caption>
+  <thead>
+    <tr><td></td>{rows.map((r) => <th scope="col">{r.size}</th>)}</tr>
+  </thead>
+  <tbody class="tnum">
+    <tr><th scope="row">Largo de chaqueta</th>{rows.map((r) => <td>{r.largo}</td>)}</tr>
+    <tr><th scope="row">Entrepierna</th>{rows.map((r) => <td>{r.entrepierna}</td>)}</tr>
+  </tbody>
+</table>
+
+<style>
+  .garment {
+    width: 100%;
+    margin-top: var(--s-5);
+    border-collapse: collapse;
+    font-size: var(--step--1);
+  }
+  caption {
+    margin-bottom: var(--s-2);
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  th,
+  td {
+    padding: 0.55rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  thead th {
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink-2);
+  }
+  thead > tr > * {
+    border-bottom-color: var(--line-strong);
+  }
+  tbody th {
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  tbody td {
+    font-weight: 500;
+    color: var(--ink);
+  }
+</style>

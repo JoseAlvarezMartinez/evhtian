@@ -5,7 +5,8 @@
  * «Cómo medirte» abre el modal de SizeGuide.
  */
 import Icon from './Icon.astro';
-import { models, sizesFor, sizeChartFor, type ModelId } from '../data/catalog';
+import GarmentMeasures from './GarmentMeasures.astro';
+import { fabricStretchCm, models, sizesFor, sizeChartFor, type ModelId } from '../data/catalog';
 import { returnsPolicy } from '../config/shipping';
 import { whatsappHref } from '../config/site';
 
@@ -43,9 +44,11 @@ const askHref = whatsappHref('¡Hola Evhtian! Quiero que me ayuden a elegir mi t
           </tbody>
         </table>
         <p class="chart-note">
-          Medidas del cuerpo en centímetros, tomadas alrededor del cuerpo. Son un estimado: la bengalina se estira bastante. Si te queda
-          chico, lo cambiás dentro de los {returnsPolicy.exchangeDays} días (<a href="/#cambios">política de cambios</a>).
+          Medidas del cuerpo en centímetros, tomadas alrededor del cuerpo. ¿Caés en talles distintos? Guiate por la cadera: la bengalina
+          se estira hasta {fabricStretchCm}&nbsp;cm. Si no te queda bien, lo cambiás dentro de los {returnsPolicy.exchangeDays}&nbsp;días
+          (<a href="/#cambios">política de cambios</a>).
         </p>
+        <GarmentMeasures rows={chart} />
       </div>
     </div>
   </section>
@@ -99,6 +102,9 @@ const askHref = whatsappHref('¡Hola Evhtian! Quiero que me ayuden a elegir mi t
   }
   tbody th {
     font-weight: 600;
+  }
+  tbody td {
+    white-space: nowrap;
   }
   .chart-note a {
     color: var(--gold-700);

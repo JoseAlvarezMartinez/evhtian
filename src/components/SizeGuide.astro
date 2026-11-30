@@ -6,7 +6,8 @@
  * Tocar una fila elige ese talle en el formulario de compra (lo conecta src/scripts/main.ts).
  */
 import Icon from './Icon.astro';
-import { models, sizeChartFor, type ModelId } from '../data/catalog';
+import GarmentMeasures from './GarmentMeasures.astro';
+import { fabricStretchCm, models, sizeChartFor, sizeWaist, type ModelId } from '../data/catalog';
 import { whatsappHref } from '../config/site';
 import { returnsPolicy } from '../config/shipping';
 
@@ -156,10 +157,11 @@ const waist = band(100, 24.5, 8);
           </tbody>
         </table>
         <p class="sg-estimate">
-          <strong>La tabla es un estimado, no una medida exacta.</strong> La bengalina se estira bastante y se adapta a tu cuerpo. Si igual
-          te queda chico, podés cambiarlo por otro talle dentro de los {returnsPolicy.exchangeDays} días, como explica nuestra
-          <a href="/#cambios">política de cambios</a>.
+          <strong>¿Tus medidas caen en talles distintos? Guiate por la cadera.</strong> La bengalina se estira hasta {fabricStretchCm}&nbsp;cm
+          y el pantalón tiene {sizeWaist[model]}. Si igual no te queda bien, podés cambiarlo por otro talle dentro de los
+          {returnsPolicy.exchangeDays}&nbsp;días, como explica nuestra <a href="/#cambios">política de cambios</a>.
         </p>
+        <GarmentMeasures rows={chart} />
         <p class="sg-help">
           ¿Quedaste entre dos talles? <a href={ask} target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a> y te ayudamos a
           elegir.
@@ -478,6 +480,7 @@ const waist = band(100, 24.5, 8);
   }
   tbody td {
     font-weight: 500;
+    white-space: nowrap;
   }
   /* El fondo va en las celdas (no en la fila) para que no queden costuras entre columnas. */
   tbody tr {
