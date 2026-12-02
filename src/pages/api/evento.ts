@@ -89,6 +89,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (fbp && /^fb\.\d\.\d+\.\d+$/.test(fbp)) userData.fbp = fbp;
   const fbc = str(body.fbc, 500);
   if (fbc && /^fb\.\d\.\d+\.\S+$/.test(fbc)) userData.fbc = fbc;
+  // Identificador anónimo de la visitante (tracking.ts → visitorId). Meta exige al menos un dato de este tipo
+  // en cada evento del servidor (Diagnóstico: s2s_missing_pii_or_external_id).
+  const externalId = str(body.external_id, 64);
+  if (externalId && /^[a-f0-9]{64}$/.test(externalId)) userData.external_id = externalId;
 
   const payload: Record<string, unknown> = {
     data: [

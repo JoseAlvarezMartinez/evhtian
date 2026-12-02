@@ -49,6 +49,32 @@ const cookie = (name: string) =>
     .find((c) => c.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
+const VISITOR_KEY = 'evhtian-vid-v1';
+let visitor: string | undefined;
+
+/**
+ * Identificador anónimo de la visitante (external_id de Meta): 64 caracteres hexadecimales al azar,
+ * guardados en este navegador. No contiene ningún dato personal; sirve para que Meta reconozca que varios
+ * eventos son de la misma persona. Va igual en el Pixel y en la API de Conversiones: como ya tiene forma de
+ * hash SHA-256, ninguno de los dos lo vuelve a codificar.
+ */
+export function visitorId() {
+  if (visitor) return visitor;
+  try {
+    const saved = localStorage.getItem(VISITOR_KEY);
+    if (saved && /^[a-f0-9]{64}$/.test(saved)) return (visitor = saved);
+  } catch {
+    /* almacenamiento no disponible: el identificador dura lo que dura la página */
+  }
+  visitor = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    localStorage.setItem(VISITOR_KEY, visitor);
+  } catch {
+    /* idem */
+  }
+  return visitor;
+}
+
 /**
  * Copia del evento para la API de Conversiones (src/pages/api/evento.ts), con el mismo event_id para que
  * Meta lo cuente una sola vez. sendBeacon sigue aunque la clienta se vaya a WhatsApp enseguida.
@@ -65,6 +91,7 @@ export function toServer(event: string, eventID: string, params?: Record<string,
       custom_data: params,
       fbp: cookie('_fbp'),
       fbc,
+      external_id: visitorId(),
     });
     const blob = new Blob([body], { type: 'application/json' });
     if (!navigator.sendBeacon?.('/api/evento/', blob)) {
