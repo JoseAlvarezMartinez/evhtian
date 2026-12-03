@@ -52,7 +52,8 @@ Todo lo que cambia está en dos archivos:
 
 Pendientes marcados con `TODO` en el código:
 
-- [x] **Número de WhatsApp** (`site.ts` → `contact.whatsapp`): `5491160433866`. La web no enlaza a Instagram.
+- [x] **Número de WhatsApp** (`site.ts` → `contact.whatsapp`): `5491160433866`.
+- [x] **Instagram** (`site.ts` → `contact.instagram`): `evhtian.medicalwear`, enlazado en header, menú móvil y footer.
 - [ ] **Promo**: confirmar si arranca en 3 o en 4 ambos (`promo.minItems`; hoy 4).
 - [ ] **Tabla de medidas** (opcional): si completás `sizeChart` en `catalog.ts`, aparece sola una sección de talles con la tabla y el link «Guía de talles» en cada modelo. Mientras tanto, la consulta de talle va por WhatsApp.
 - [ ] **Fotos de producto**: mientras no haya fotos, el sitio muestra ilustraciones dibujadas a partir de las fotos de referencia. Para pasar a fotos, copiá los archivos en `src/assets/products/` con los nombres que indica `src/assets/products/LEEME.md` (por ejemplo `essential-bordo.jpg`). Cada modelo pasa a fotos solo cuando tiene sus 5 colores. Se optimizan solas al compilar (AVIF/WebP en varios tamaños) y también se usan como miniaturas en el carrito.

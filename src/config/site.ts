@@ -55,6 +55,8 @@ export const site = {
      * (+54 11 6043-3866 → 5491160433866), si no wa.me no encuentra el número.
      */
     whatsapp: '5491160433866',
+    /** Usuario de Instagram, sin @. */
+    instagram: 'evhtian.medicalwear',
   },
 
   payments: [
@@ -94,3 +96,5 @@ export const whatsappHref = (text: string) => {
   const base = site.contact.whatsapp ? `https://wa.me/${site.contact.whatsapp}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(text)}`;
 };
+
+export const instagramHref = `https://www.instagram.com/${site.contact.instagram}/`;

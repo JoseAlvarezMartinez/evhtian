@@ -1,6 +1,7 @@
 ---
 import BrandMark from './BrandMark.astro';
 import Icon from './Icon.astro';
+import { site, instagramHref } from '../config/site';
 
 const links = [
   { href: '/#coleccion', label: 'Colección' },
@@ -29,6 +30,9 @@ const links = [
     </nav>
 
     <div class="actions">
+      <a class="icon-btn" href={instagramHref} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de Evhtian, @${site.contact.instagram}`} title={`@${site.contact.instagram} en Instagram`}>
+        <Icon name="instagram" />
+      </a>
       <button class="icon-btn cart-btn" type="button" data-cart-open aria-label="Abrir carrito, 0 ambos" data-cart-label>
         <Icon name="bag" />
         <span class="cart-count tnum" data-cart-count hidden>0</span>
@@ -49,6 +53,10 @@ const links = [
       </ul>
     </nav>
     <a class="btn btn--block" href="/#coleccion" data-menu-link>Elegir mi ambo</a>
+    <a class="menu-ig" href={instagramHref} target="_blank" rel="noopener noreferrer">
+      <Icon name="instagram" />
+      <span>Seguinos en Instagram <strong>@{site.contact.instagram}</strong></span>
+    </a>
   </div>
 </header>
 
@@ -244,6 +252,29 @@ const links = [
     text-decoration: none;
   }
 
+  .menu-ig {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .menu-ig strong {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .menu-ig :global(svg) {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--gold-600);
+  }
+
   @media (max-width: 1080px) {
     .nav {
       display: none;
@@ -262,8 +293,22 @@ const links = [
     }
   }
   @media (max-width: 480px) {
+    /* Con Instagram + carrito a la derecha, achicamos un poco para que el logo siga centrado. */
+    .bar {
+      gap: var(--s-3);
+    }
+    .actions {
+      gap: 0;
+    }
+    .actions .icon-btn {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .brand {
+      gap: 0.7rem;
+    }
     .brand :global(.brand-word) {
-      width: 7.5rem;
+      width: 7rem;
     }
     .brand :global(.brand-mark) {
       width: 1.75rem;
