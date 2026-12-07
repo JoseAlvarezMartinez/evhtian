@@ -58,7 +58,8 @@ Pendientes marcados con `TODO` en el código:
 - [ ] **Tabla de medidas** (opcional): si completás `sizeChart` en `catalog.ts`, aparece sola una sección de talles con la tabla y el link «Guía de talles» en cada modelo. Mientras tanto, la consulta de talle va por WhatsApp.
 - [ ] **Fotos de producto**: mientras no haya fotos, el sitio muestra ilustraciones dibujadas a partir de las fotos de referencia. Para pasar a fotos, copiá los archivos en `src/assets/products/` con los nombres que indica `src/assets/products/LEEME.md` (por ejemplo `essential-bordo.jpg`). Cada modelo pasa a fotos solo cuando tiene sus 5 colores. Se optimizan solas al compilar (AVIF/WebP en varios tamaños) y también se usan como miniaturas en el carrito.
 - [ ] **Meta Ads** (`site.ts` → `meta`): `pixelId` (ID numérico del Pixel) y `domainVerification` (código de la etiqueta meta para verificar el dominio). Vacíos, no se carga nada de Meta. Con el Pixel cargado se envían PageView, ViewContent (ficha), AddToCart, InitiateCheckout (enviar pedido) y Contact (cualquier link a WhatsApp), con los mismos SKU (`essential-bordo`, `terra-marino`…) que los datos estructurados, para armar el catálogo de Meta.
-- [ ] **Fin de la promo**: al cambiar `sale.until`, actualizar también `sale.endsOn` (AAAA-MM-DD), que Google y Meta leen como vencimiento del precio.
+- **Promos** (`site.ts` → `sale`): en `null` no hay promo y el sitio muestra solo el precio de lista (`listPrice`). Para activar una, completar precio, nombre, `until` y `endsOn` (AAAA-MM-DD, lo que Google y Meta leen como vencimiento del precio). Al terminar, volver a `null`.
+- [ ] **Cuotas** (`site.ts` → `installments.amount`): confirmar el monto de cada cuota para $130.000. En `null`, el sitio ofrece las cuotas sin monto. Revisarlo con cada cambio de precio.
 - El dominio por defecto es `https://evhtian.com.ar`. Si publicás en otro, definí `SITE_URL`.
 
 ## SEO

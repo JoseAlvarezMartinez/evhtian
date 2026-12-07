@@ -2,8 +2,11 @@
  * Preguntas frecuentes: se muestran en el inicio (Faq.astro) y se publican como datos estructurados (FAQPage)
  * para Google y los buscadores con IA.
  */
-import { site, formatARS, cashZone, installments, installmentsPhrase, installmentsTotal } from '../config/site';
+import { site, formatARS, cashZone, installments, installmentsFor, installmentsPhrase } from '../config/site';
 import { returnsPolicy, tigre } from '../config/shipping';
+
+const { sale } = site;
+const cuotas = installmentsFor();
 
 export const faqs = [
   {
@@ -12,12 +15,16 @@ export const faqs = [
   },
   {
     q: '¿El ambo incluye chaqueta y pantalón?',
-    a: `Sí. Cada ambo es el conjunto completo, chaqueta y pantalón, a ${formatARS(site.price)} con ${site.sale.phrase} (precio de lista ${formatARS(site.listPrice)}). Elegís el modelo, el color y el talle que quieras.`,
+    a: `Sí. Cada ambo es el conjunto completo, chaqueta y pantalón, a ${formatARS(site.price)}${sale ? ` con ${sale.phrase} (precio de lista ${formatARS(site.listPrice)})` : ''}. Elegís el modelo, el color y el talle que quieras.`,
   },
-  {
-    q: '¿Hasta cuándo dura la promo?',
-    a: `Hasta el ${site.sale.until}. Hasta esa fecha te llevás cada ambo a ${formatARS(site.price)} y ahorrás ${formatARS(site.listPrice - site.price)} por conjunto.`,
-  },
+  ...(sale
+    ? [
+        {
+          q: '¿Hasta cuándo dura la promo?',
+          a: `Hasta el ${sale.until}. Hasta esa fecha te llevás cada ambo a ${formatARS(site.price)} y ahorrás ${formatARS(site.listPrice - site.price)} por conjunto.`,
+        },
+      ]
+    : []),
   {
     q: '¿Cómo sé qué talle elegir?',
     a: `Escribinos por WhatsApp contándonos el talle que usás habitualmente y te recomendamos el ideal, para que aciertes desde el primer pedido. Y si igual no te queda perfecto, tenés ${returnsPolicy.exchangeDays} días para cambiarlo.`,
@@ -32,7 +39,7 @@ export const faqs = [
   },
   {
     q: '¿Qué medios de pago aceptan?',
-    a: `Transferencia bancaria y Mercado Pago. También podés pagar en ${installmentsPhrase} con tu tarjeta de débito, a través de ${installments.provider} (total en cuotas: ${formatARS(installmentsTotal)} por ambo). Si tu entrega es en la zona de ${cashZone}, además podés pagar en efectivo cuando recibís tu ambo.`,
+    a: `Transferencia bancaria y Mercado Pago. También podés pagar en ${installmentsPhrase} con tu tarjeta de débito, a través de ${installments.provider} (${cuotas ? `total en cuotas: ${cuotas.total} por ambo` : 'te pasamos el valor de cada cuota y el total por WhatsApp, antes de que pagues'}). Si tu entrega es en la zona de ${cashZone}, además podés pagar en efectivo cuando recibís tu ambo.`,
   },
   {
     q: '¿De qué tela son los ambos?',

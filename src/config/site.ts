@@ -4,15 +4,47 @@
  */
 export const formatARS = (n: number) => '$' + Math.round(n).toLocaleString('es-AR');
 
+/** Precio de lista de cada ambo (chaqueta + pantalón), en pesos argentinos. Es el que se cobra cuando no hay promo. */
+const listPrice = 130000;
+
+export interface Sale {
+  /** Precio de cada ambo durante la promo. */
+  price: number;
+  /** Nombre de la promo: «Black Friday y Cyber Monday». */
+  name: string;
+  /** El nombre dentro de una frase: «Ahorrás con {phrase}», «a $65.000 con {phrase}». */
+  phrase: string;
+  /** Hasta cuándo dura, tal como se lee en la web: «6 de diciembre». */
+  until: string;
+  /** La misma fecha en formato AAAA-MM-DD: Google y Meta la leen como vencimiento del precio. Actualizar junto con `until`. */
+  endsOn: string;
+}
+
 /**
- * Cuotas con tarjeta de débito a través de GOcuotas: monto fijo por ambo.
- * Ojo: el total en cuotas (3 × $25.000 = $75.000) es mayor al precio de contado, y el sitio siempre lo muestra.
+ * Promo vigente, o `null` si no hay: sin promo, el sitio muestra solo el precio de lista y desaparecen la barra negra,
+ * los sellos «% OFF», el precio tachado, el ahorro y la pregunta sobre la promo.
+ * Para activar una, reemplazar `null` por, por ejemplo:
+ * { price: 65000, name: 'Black Friday y Cyber Monday', phrase: 'la promo de Black Friday y Cyber Monday', until: '6 de diciembre', endsOn: '2026-12-06' }
+ * y revisar el monto de las cuotas (`installments.amount`), que depende del precio.
  */
-export const installments = { provider: 'GOcuotas', count: 3, amount: 25000 } as const;
-/** Total que se paga por ambo en cuotas. */
-export const installmentsTotal = installments.count * installments.amount;
-/** «3 cuotas de $25.000», para usar en frases. */
-export const installmentsPhrase = `${installments.count} cuotas de ${formatARS(installments.amount)}`;
+const sale = null as Sale | null;
+
+/**
+ * Cuotas con tarjeta de débito a través de GOcuotas. `amount` es el monto de cada cuota por ambo y cambia con el precio.
+ * El total en cuotas es mayor al precio de contado, así que si hay monto el sitio siempre muestra también el total.
+ * TODO: confirmar el monto para $130.000 (con el ambo a $65.000 eran $25.000). En `null`, el sitio ofrece las cuotas
+ * sin monto y avisa que el valor se pasa por WhatsApp.
+ */
+export const installments = { provider: 'GOcuotas', count: 3, amount: null as number | null };
+
+/** Monto de cada cuota y total en cuotas para una cantidad de ambos, ya con formato; `null` si el monto no está definido. */
+export const installmentsFor = (qty = 1) =>
+  installments.amount === null
+    ? null
+    : { each: formatARS(installments.amount * qty), total: formatARS(installments.amount * installments.count * qty) };
+const perAmbo = installmentsFor();
+/** «3 cuotas de $25.000», o «3 cuotas» si el monto no está definido. */
+export const installmentsPhrase = `${installments.count} cuotas${perAmbo ? ` de ${perAmbo.each}` : ''}`;
 
 export const site = {
   name: 'Evhtian',
@@ -23,20 +55,11 @@ export const site = {
   description:
     'Ambos médicos para mujer en bengalina elastizada, con moldería exclusiva. Essential y Terra en 5 colores, talles XS a L, a {precio}. Envíos a todo el país.',
 
-  /** Precio de cada ambo (chaqueta + pantalón), en pesos argentinos. */
-  price: 65000,
-  /** Precio de lista (sin descuento), se muestra tachado junto al precio. */
-  listPrice: 130000,
-  /** Promo vigente sobre el precio de lista. */
-  sale: {
-    name: 'Black Friday y Cyber Monday',
-    /** El nombre dentro de una frase: «Ahorrás con {phrase}», «a $65.000 con {phrase}». */
-    phrase: 'la promo de Black Friday y Cyber Monday',
-    /** Hasta cuándo dura, tal como se lee en la web. */
-    until: '6 de diciembre',
-    /** La misma fecha en formato AAAA-MM-DD: Google y Meta la leen como vencimiento del precio. Actualizar junto con `until`. */
-    endsOn: '2026-12-06',
-  },
+  /** Precio vigente de cada ambo: el de la promo si hay una, si no el de lista. Se cambia arriba, en `sale` y `listPrice`. */
+  price: sale?.price ?? listPrice,
+  /** Precio de lista (sin descuento): durante una promo se muestra tachado junto al precio. */
+  listPrice,
+  sale,
 
   /**
    * Meta (Facebook / Instagram Ads).
@@ -74,7 +97,9 @@ export const site = {
       label: `${installments.count} cuotas con débito (${installments.provider})`,
       short: `${installments.count} cuotas con débito`,
       icon: 'card',
-      detail: `Pagás en ${installmentsPhrase} con tu tarjeta de débito, a través de ${installments.provider}. Total en cuotas: ${formatARS(installmentsTotal)} por ambo.`,
+      detail:
+        `Pagás en ${installmentsPhrase} con tu tarjeta de débito, a través de ${installments.provider}. ` +
+        (perAmbo ? `Total en cuotas: ${perAmbo.total} por ambo.` : 'Te pasamos el valor de cada cuota y el total por WhatsApp, antes de que pagues.'),
     },
   ],
 } as const;

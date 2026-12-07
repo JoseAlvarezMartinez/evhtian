@@ -717,6 +717,55 @@ Plan acordado: la dueña sube contenido a Instagram (tiene 5 publicaciones; meta
 7–19/12 (precio $130.000) **sin anuncios**; desde el 20/12 (precio $85.000) volver con anuncios y videos propios.
 → Ya no hace falta armar el anuncio de $130.000 el 6/12.
 
+### 2026-12-04 09:40 · lectura de la campaña de la dueña `EVH_TOFU_BlackFriday-Ventas_BA_2026-12` (~41 h)
+
+| | Esta campaña (2/12 16:46 → 4/12 09:40) | Campaña WhatsApp (28–29/11) |
+|---|---|---|
+| Gasto | $34.426 | $29.716 |
+| Impresiones / alcance | 8.420 / 6.290 (frec. 1,3) | 3.566 / 3.201 |
+| CPM | **$4.089** | $8.333 |
+| Clics al enlace · costo | 213 · **$162 c/u** | 113 · $263 c/u |
+| Visitas a la página | 186 | 100 |
+| Agregados al carrito (anuncio) | 4 | 0 |
+| Mensajes que llegaron (dato de la dueña) | **~8 · ~$4.300 c/u** | 1 · ~$29.700 |
+| Seguidores nuevos en Instagram | 15 (Meta atribuye 5 al anuncio) | — |
+| Ventas | **0** | 0 |
+
+- Todo el sitio desde el 2/12 16:00: 542 vieron un ambo, 330 eligieron color/talle, 42 abrieron la guía de talles,
+  8 agregados al carrito, 16 clics a WhatsApp, **2 pedidos completos enviados desde el carrito (`Lead`)**.
+- Por ubicación: historias + feed de Instagram = 63% del gasto y los 4 agregados al carrito (todos en historias).
+  ~$370 se fueron a Audience Network/WhatsApp/Threads en la primera hora, antes del arreglo: despreciable.
+- Por edad: los 4 agregados al carrito son de 25–44. Advantage+ estiró hasta 65+ (16% del gasto en 55+, 0 carritos).
+  Muestra chica: no tocar ahora; tenerlo en cuenta para el 20/12.
+- Optimización por `InitiateCheckout`: 1 evento atribuido en 41 h → Meta casi no tiene señal para aprender.
+- **Diagnóstico:** el anuncio trae gente barata y escribe; la pérdida está en la conversación (8 → 0).
+  Pendiente: qué preguntaron y en qué punto dejaron de responder. Los chats del anuncio llevan «Código: EVH-T…».
+- Recomendado: no tocar la campaña hasta que termine el 6/12; seguimiento a los 8 hoy con el aviso de que el
+  sábado 6 vuelve a $130.000; prioridad a los 2 pedidos del carrito.
+
+### 2026-12-06 10:56 · segunda lectura de `EVH_TOFU_BlackFriday-Ventas_BA_2026-12` (2/12 16:46 → 6/12 10:56)
+
+| Día | Gasto | Costo por clic | Agregados al carrito | Pedidos iniciados (IC) |
+|---|---|---|---|---|
+| 2/12 (desde 16:46) | $8.966 | $134 | 0 | 0 |
+| 3/12 | $21.786 | $172 | 4 | 1 |
+| 4/12 | $16.344 | $199 | 3 | 1 |
+| 5/12 (sábado) | $26.902 | $230 | 12 | 3 |
+| 6/12 (hasta 10:56) | $7.382 | $188 | 3 | 4 |
+| **Total** | **$81.380** | **$188** | **22** | **9 (~$9.000 c/u)** |
+
+- 19.300 impresiones, CPM ~$4.200, frecuencia 1,5 (el público no se cansó), 432 clics al enlace, 379 visitas,
+  25 seguidores de Instagram atribuidos. El CTR único bajó de 2,9% a 2,2%: una sola imagen se gasta.
+- Todo el sitio (navegador y servidor se cuentan por separado en Meta: tomar uno solo): unos 10 pedidos enviados
+  desde el carrito desde el arranque, 6 de ellos el sábado 5/12; ~12 clics a WhatsApp.
+- Por ubicación: feed + historias de Instagram = 60% del gasto, 17 de 22 carritos y los 9 IC. Facebook + reels de
+  Instagram = ~$32.000, 5 carritos, 0 IC.
+- Por edad: 25–44 = 63% del gasto, 17 carritos, 8 IC. 45+ = ~$28.000, 5 carritos, 1 IC.
+- **10:55 del 6/12: la dueña extendió el fin del conjunto al lunes 7/12 23:59** (el anuncio dice Black Friday
+  $65.000; el sitio dice «hasta el 6 de diciembre» y el calendario pone $130.000 desde el 7/12). Preguntado si
+  la promo se extiende. Saldo prepago: si no se cargó desde el 2/12 ($90.180 a las 19:05), quedan ~$10.000.
+- Para el 20/12: solo Instagram feed + historias, edad 25–44 (o 25–50), 2–3 creativos nuevos.
+
 ## Optimización 7 / 14 / 30 días
 
 **Qué mirar en cada etapa**

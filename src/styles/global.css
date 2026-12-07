@@ -256,7 +256,7 @@ textarea {
 .skip-link {
   position: absolute;
   left: var(--s-4);
-  top: -3rem;
+  top: -4rem;
   z-index: 100;
   background: var(--ink);
   color: var(--paper);

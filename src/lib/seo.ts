@@ -80,20 +80,22 @@ function returnPolicyNode(origin: URL): Node {
   };
 }
 
-/** Oferta de una variante: precio de promo, precio de lista tachado y vencimiento de la promo. */
+/** Oferta de una variante: precio vigente y, si hay promo, precio de lista tachado y vencimiento. */
 function offer(url: string, origin: URL): Node {
   return {
     '@type': 'Offer',
     url,
     price: site.price,
     priceCurrency: 'ARS',
-    priceValidUntil: site.sale.endsOn,
-    priceSpecification: {
-      '@type': 'UnitPriceSpecification',
-      priceType: 'https://schema.org/StrikethroughPrice',
-      price: site.listPrice,
-      priceCurrency: 'ARS',
-    },
+    ...(site.sale && {
+      priceValidUntil: site.sale.endsOn,
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        priceType: 'https://schema.org/StrikethroughPrice',
+        price: site.listPrice,
+        priceCurrency: 'ARS',
+      },
+    }),
     availability: 'https://schema.org/InStock',
     itemCondition: 'https://schema.org/NewCondition',
     seller: { '@id': ids(origin).org },

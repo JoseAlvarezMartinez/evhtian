@@ -3,7 +3,7 @@
  * revelados al scroll y estado del header.
  * Sin dependencias. Todo el texto se inserta con textContent (sin innerHTML con datos).
  */
-import { site, formatARS, whatsappHref, installments } from '../config/site';
+import { site, formatARS, whatsappHref, installments, installmentsFor } from '../config/site';
 import { models, colors, sizes, skuFor, type ColorId, type ModelId, type SizeId } from '../data/catalog';
 import { track, trackCustom, captureAttribution, attributionParams, newRef } from './tracking';
 
@@ -203,11 +203,12 @@ function renderCart() {
     if (node) node.textContent = value;
   };
   set('[data-total]', formatARS(total));
-  // Cuotas con débito (GOcuotas): monto fijo por ambo, siempre con el total en cuotas a la vista.
+  // Cuotas con débito (GOcuotas): monto fijo por ambo, siempre con el total en cuotas a la vista. Sin monto definido, se pasa por WhatsApp.
+  const cuotas = installmentsFor(qty);
   set(
     '[data-cuotas-note]',
-    `${installments.count} cuotas de ${formatARS(installments.amount * qty)} con tu tarjeta de débito, a través de ${installments.provider}. ` +
-      `Total en cuotas: ${formatARS(installments.count * installments.amount * qty)}.`,
+    `${installments.count} cuotas${cuotas ? ` de ${cuotas.each}` : ''} con tu tarjeta de débito, a través de ${installments.provider}. ` +
+      (cuotas ? `Total en cuotas: ${cuotas.total}.` : 'Te pasamos el valor de cada cuota y el total por WhatsApp, antes de que pagues.'),
   );
   set('[data-saving]', formatARS(saving));
   const savingRow = $('[data-saving-row]');
@@ -466,6 +467,7 @@ checkout?.addEventListener('submit', (e) => {
   const pago = clean(data.get('pago'));
   const enCuotas = checkout.querySelector<HTMLInputElement>('input[data-pay="gocuotas"]')?.checked;
   const { qty, total } = totals();
+  const cuotas = enCuotas ? installmentsFor(qty) : null;
   const ref = newRef();
 
   const lines: (string | null)[] = [
@@ -474,11 +476,11 @@ checkout?.addEventListener('submit', (e) => {
     ...cart.map((i) => `• ${i.qty} × Ambo ${modelName(i.model)} · ${colorName(i.color)} · Talle ${i.size}`),
     '',
     `Ambos: ${qty}`,
-    `Total: ${formatARS(total)} (sin envío)`,
+    // El total en cuotas es mayor al de contado: sin monto definido, se aclara para que nadie lea este total como el de las cuotas.
+    `Total${enCuotas && !cuotas ? ' de contado' : ''}: ${formatARS(total)} (sin envío)`,
     pago ? `Forma de pago: ${pago}` : null,
-    enCuotas
-      ? `En cuotas: ${installments.count} × ${formatARS(installments.amount * qty)} = ${formatARS(installments.count * installments.amount * qty)}`
-      : null,
+    cuotas ? `En cuotas: ${installments.count} × ${cuotas.each} = ${cuotas.total}` : null,
+    enCuotas && !cuotas ? '¿Me pasan el valor de las cuotas?' : null,
     nombre ? `Nombre: ${nombre}` : null,
     localidad ? `Localidad: ${localidad}` : null,
     '',

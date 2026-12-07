@@ -11,7 +11,7 @@ import Icon from '../../components/Icon.astro';
 import { colors, models, sizeChartFor, sizeRange, type ColorId, type Model } from '../../data/catalog';
 import Lightbox from '../../components/Lightbox.astro';
 import { detailPhotos, hasAllPhotos, hasColorDetails } from '../../data/photos';
-import { site, formatARS, whatsappHref, saleOff, saleSaving, installments, installmentsPhrase, installmentsTotal } from '../../config/site';
+import { site, formatARS, whatsappHref, saleOff, saleSaving, installments, installmentsFor, installmentsPhrase } from '../../config/site';
 import { tigre, returnsPolicy } from '../../config/shipping';
 import { photoFor } from '../../data/photos';
 import { breadcrumbNode, productGroupNode, shareImage, skuFor } from '../../lib/seo';
@@ -24,6 +24,8 @@ interface Props {
   model: Model;
 }
 const { model } = Astro.props;
+const { sale } = site;
+const cuotas = installmentsFor();
 const defaults: Record<string, ColorId> = { essential: 'bordo', terra: 'marino' };
 const color = defaults[model.id];
 const other = models.find((m) => m.id !== model.id)!;
@@ -73,7 +75,7 @@ const schema = [
       <div class="pdp-main">
         <ProductVisual model={model.id} color={color} uid={`pdp-${model.id}`} eager sizes="(min-width: 960px) 40vw, 100vw" />
         <span class="pdp-chip">Chaqueta + pantalón · <span data-viewer-color-name></span></span>
-        <span class="sale-badge pdp-photo-off" aria-hidden="true">{saleOff}% OFF</span>
+        {sale && <span class="sale-badge pdp-photo-off" aria-hidden="true">{saleOff}% OFF</span>}
         {zoomable && (
           <button class="pdp-zoom" type="button" data-zoom-open="0" aria-label={`Ampliar la foto del ambo ${model.name}`}>
             <span class="pdp-zoom-badge" aria-hidden="true"><Icon name="zoom" /> Ampliar</span>
@@ -106,15 +108,15 @@ const schema = [
       <h1 id="pdp-title">Ambo {model.name}</h1>
       <p class="pdp-tagline">{model.tagline}</p>
       <p class="pdp-price tnum">
-        <s class="pdp-list was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s>
-        <span class="pdp-amount"><span class="sr-only">Ahora: </span>{formatARS(site.price)}</span>
-        <span class="sale-badge pdp-off">{saleOff}% OFF</span>
-        <span class="pdp-sub">Chaqueta + pantalón · <span class="saving">ahorrás {formatARS(saleSaving)}</span></span>
+        {sale && <s class="pdp-list was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s>}
+        <span class="pdp-amount"><span class="sr-only">{sale ? 'Ahora: ' : 'Precio: '}</span>{formatARS(site.price)}</span>
+        {sale && <span class="sale-badge pdp-off">{saleOff}% OFF</span>}
+        <span class="pdp-sub">Chaqueta + pantalón{sale && <> · <span class="saving">ahorrás {formatARS(saleSaving)}</span></>}</span>
         <span class="pdp-cuotas">
           <Icon name="card" />
-          <span>O en <strong>{installmentsPhrase}</strong> con tu tarjeta de débito, vía {installments.provider} (total {formatARS(installmentsTotal)}).</span>
+          <span>O en <strong>{installmentsPhrase}</strong> con tu tarjeta de débito, vía {installments.provider} ({cuotas ? `total ${cuotas.total}` : 'consultanos el valor'}).</span>
         </span>
-        <span class="pdp-sale"><strong>{site.sale.name}:</strong> este precio es solo hasta el {site.sale.until}.</span>
+        {sale && <span class="pdp-sale"><strong>{sale.name}:</strong> este precio es solo hasta el {sale.until}.</span>}
       </p>
       <div class="pdp-feats">
         {[

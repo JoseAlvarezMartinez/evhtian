@@ -2,8 +2,11 @@
 import ProductVisual from './ProductVisual.astro';
 import BrandMark from './BrandMark.astro';
 import Icon from './Icon.astro';
-import { site, formatARS, saleOff, saleSaving, installmentsPhrase, installmentsTotal } from '../config/site';
+import { site, formatARS, saleOff, saleSaving, installmentsFor, installmentsPhrase } from '../config/site';
 import { colors, models } from '../data/catalog';
+
+const { sale } = site;
+const cuotas = installmentsFor();
 ---
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
@@ -21,13 +24,17 @@ import { colors, models } from '../data/catalog';
 
     <div class="hero-actions">
       <div class="hero-price tnum">
-        <p class="hp-top"><span class="sale-badge hp-off">{saleOff}% OFF</span> {site.sale.name} · hasta el {site.sale.until}</p>
+        {sale && <p class="hp-top"><span class="sale-badge hp-off">{saleOff}% OFF</span> {sale.name} · hasta el {sale.until}</p>}
         <p class="hp-line">
-          <s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s>
-          <strong><span class="sr-only">Ahora: </span>{formatARS(site.price)}</strong>
+          {sale && <s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s>}
+          <strong><span class="sr-only">{sale ? 'Ahora: ' : 'Precio: '}</span>{formatARS(site.price)}</strong>
         </p>
-        <p class="hp-note"><span class="saving">Ahorrás {formatARS(saleSaving)}</span> en el conjunto completo, chaqueta y pantalón.</p>
-        <p class="hp-note">O en <strong class="hp-cuotas">{installmentsPhrase}</strong> con débito (total {formatARS(installmentsTotal)}).</p>
+        <p class="hp-note">
+          {sale
+            ? <><span class="saving">Ahorrás {formatARS(saleSaving)}</span> en el conjunto completo, chaqueta y pantalón.</>
+            : 'El conjunto completo: chaqueta y pantalón.'}
+        </p>
+        <p class="hp-note">O en <strong class="hp-cuotas">{installmentsPhrase}</strong> con débito ({cuotas ? `total ${cuotas.total}` : 'consultanos el valor'}).</p>
       </div>
       <div class="hero-ctas">
         <a class="btn" href="#coleccion">Elegir mi ambo <Icon name="arrow" /></a>
@@ -65,7 +72,7 @@ import { colors, models } from '../data/catalog';
             <button type="button" class:list={['dot', `c-${c.id}`]} data-set-color={c.id} aria-pressed={c.id === 'bordo' ? 'true' : 'false'} aria-label={c.name} title={c.name}><span></span></button>
           ))}
         </div>
-        <p class="quick-price tnum"><span class="qp-was"><s class="was">{formatARS(site.listPrice)}</s> <span class="sale-badge">−{saleOff}%</span></span> <strong>{formatARS(site.price)}</strong> <span>chaqueta + pantalón</span></p>
+        <p class="quick-price tnum">{sale && <span class="qp-was"><s class="was">{formatARS(site.listPrice)}</s> <span class="sale-badge">−{saleOff}%</span></span>} <strong>{formatARS(site.price)}</strong> <span>chaqueta + pantalón</span></p>
         <a class="btn quick-cta" href="/ambos/essential/?color=bordo" data-viewer-link>Conocer el modelo <Icon name="arrow" /></a>
       </div>
     </div>

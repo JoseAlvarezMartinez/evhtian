@@ -14,21 +14,22 @@ interface Props {
 const { model, color, uid, headingLevel = 'h3' } = Astro.props;
 const href = `/ambos/${model.id}/`;
 const Heading = headingLevel;
+const { sale } = site;
 ---
 <article class:list={['card', `c-${color}`]} data-viewer data-card data-model={model.id} data-color={color} data-href={href}>
   <div class="card-media">
     <ProductVisual model={model.id} color={color} uid={uid} sizes="(min-width: 900px) 44vw, 92vw" />
     <span class="card-chip">Chaqueta + pantalón</span>
-    <span class="sale-badge card-off">{saleOff}% OFF</span>
+    {sale && <span class="sale-badge card-off">{saleOff}% OFF</span>}
   </div>
   <div class="card-body">
     <div class="card-title">
       <Heading class="card-name">
         <a class="card-link" href={`${href}?color=${color}`} data-viewer-link>Ambo {model.name}</a>
       </Heading>
-      <p class="card-price tnum"><s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s> <span class="sr-only">Ahora: </span>{formatARS(site.price)}</p>
+      <p class="card-price tnum">{sale && <><s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s> <span class="sr-only">Ahora: </span></>}{formatARS(site.price)}</p>
     </div>
-    <p class="card-sale"><span class="saving">Ahorrás {formatARS(saleSaving)}</span> · hasta el {site.sale.until}</p>
+    {sale && <p class="card-sale"><span class="saving">Ahorrás {formatARS(saleSaving)}</span> · hasta el {sale.until}</p>}
     <p class="card-tagline">{model.tagline}</p>
     <p class="card-teaser">{model.teaser}</p>
     <div class="card-foot">
@@ -107,12 +108,10 @@ const Heading = headingLevel;
     gap: var(--s-2);
     padding: var(--s-5);
   }
+  /* Nombre y precio apilados: en una línea, el de Essential no entra y las dos tarjetas quedaban distintas. */
   .card-title {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--s-1) var(--s-4);
+    display: grid;
+    gap: var(--s-1);
   }
   .card-name {
     font-size: var(--step-3);

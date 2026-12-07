@@ -19,7 +19,7 @@ import { site, cashZone } from '../config/site';
 
     <form class="cart-foot" data-checkout novalidate>
       <dl class="totals tnum">
-        <div class="saving-row" data-saving-row hidden><dt>Ahorrás con {site.sale.phrase}</dt><dd data-saving>$0</dd></div>
+        {site.sale && <div class="saving-row" data-saving-row hidden><dt>Ahorrás con {site.sale.phrase}</dt><dd data-saving>$0</dd></div>}
         <div class="total"><dt>Total</dt><dd data-total>$0</dd></div>
       </dl>
       <p class="ship-note">El envío te lo cotizamos por WhatsApp según tu localidad.</p>

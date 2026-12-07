@@ -85,11 +85,15 @@ const jsonLd = noindex
         <meta property="product:condition" content="new" />
         <meta property="product:price:amount" content={String(product.price)} />
         <meta property="product:price:currency" content="ARS" />
-        <meta property="product:sale_price:amount" content={String(product.price)} />
-        <meta property="product:sale_price:currency" content="ARS" />
-        <meta property="product:original_price:amount" content={String(site.listPrice)} />
-        <meta property="product:original_price:currency" content="ARS" />
-        <meta property="product:sale_price_dates:end" content={site.sale.endsOn} />
+        {site.sale && (
+          <>
+            <meta property="product:sale_price:amount" content={String(product.price)} />
+            <meta property="product:sale_price:currency" content="ARS" />
+            <meta property="product:original_price:amount" content={String(site.listPrice)} />
+            <meta property="product:original_price:currency" content="ARS" />
+            <meta property="product:sale_price_dates:end" content={site.sale.endsOn} />
+          </>
+        )}
         <meta property="product:retailer_item_id" content={product.sku} />
         <meta property="product:item_group_id" content={product.group} />
         <meta property="product:color" content={product.color} />
