@@ -2,11 +2,10 @@
 import ProductVisual from './ProductVisual.astro';
 import BrandMark from './BrandMark.astro';
 import Icon from './Icon.astro';
-import { site, formatARS, saleOff, saleSaving, installmentsFor, installmentsPhrase } from '../config/site';
+import { site, formatARS, saleOff, saleSaving, installments, installmentsFor } from '../config/site';
 import { colors, models } from '../data/catalog';
 
 const { sale } = site;
-const cuotas = installmentsFor();
 ---
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
@@ -34,7 +33,7 @@ const cuotas = installmentsFor();
             ? <><span class="saving">Ahorrás {formatARS(saleSaving)}</span> en el conjunto completo, chaqueta y pantalón.</>
             : 'El conjunto completo: chaqueta y pantalón.'}
         </p>
-        <p class="hp-note">O en <strong class="hp-cuotas">{installmentsPhrase}</strong> con débito ({cuotas ? `total ${cuotas.total}` : 'consultanos el valor'}).</p>
+        <p class="hp-note">O en <strong class="hp-cuotas">{installmentsFor()}</strong> con débito, vía {installments.provider}.</p>
       </div>
       <div class="hero-ctas">
         <a class="btn" href="#coleccion">Elegir mi ambo <Icon name="arrow" /></a>

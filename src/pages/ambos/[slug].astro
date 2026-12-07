@@ -11,7 +11,7 @@ import Icon from '../../components/Icon.astro';
 import { colors, models, sizeChartFor, sizeRange, type ColorId, type Model } from '../../data/catalog';
 import Lightbox from '../../components/Lightbox.astro';
 import { detailPhotos, hasAllPhotos, hasColorDetails } from '../../data/photos';
-import { site, formatARS, whatsappHref, saleOff, saleSaving, installments, installmentsFor, installmentsPhrase } from '../../config/site';
+import { site, formatARS, whatsappHref, saleOff, saleSaving, installments, installmentsFor } from '../../config/site';
 import { tigre, returnsPolicy } from '../../config/shipping';
 import { photoFor } from '../../data/photos';
 import { breadcrumbNode, productGroupNode, shareImage, skuFor } from '../../lib/seo';
@@ -25,7 +25,6 @@ interface Props {
 }
 const { model } = Astro.props;
 const { sale } = site;
-const cuotas = installmentsFor();
 const defaults: Record<string, ColorId> = { essential: 'bordo', terra: 'marino' };
 const color = defaults[model.id];
 const other = models.find((m) => m.id !== model.id)!;
@@ -114,7 +113,7 @@ const schema = [
         <span class="pdp-sub">Chaqueta + pantalón{sale && <> · <span class="saving">ahorrás {formatARS(saleSaving)}</span></>}</span>
         <span class="pdp-cuotas">
           <Icon name="card" />
-          <span>O en <strong>{installmentsPhrase}</strong> con tu tarjeta de débito, vía {installments.provider} ({cuotas ? `total ${cuotas.total}` : 'consultanos el valor'}).</span>
+          <span>O en <strong>{installmentsFor()}</strong> con tu tarjeta de débito, vía {installments.provider}.</span>
         </span>
         {sale && <span class="pdp-sale"><strong>{sale.name}:</strong> este precio es solo hasta el {sale.until}.</span>}
       </p>

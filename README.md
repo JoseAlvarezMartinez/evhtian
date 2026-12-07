@@ -59,7 +59,7 @@ Pendientes marcados con `TODO` en el código:
 - [ ] **Fotos de producto**: mientras no haya fotos, el sitio muestra ilustraciones dibujadas a partir de las fotos de referencia. Para pasar a fotos, copiá los archivos en `src/assets/products/` con los nombres que indica `src/assets/products/LEEME.md` (por ejemplo `essential-bordo.jpg`). Cada modelo pasa a fotos solo cuando tiene sus 5 colores. Se optimizan solas al compilar (AVIF/WebP en varios tamaños) y también se usan como miniaturas en el carrito.
 - [ ] **Meta Ads** (`site.ts` → `meta`): `pixelId` (ID numérico del Pixel) y `domainVerification` (código de la etiqueta meta para verificar el dominio). Vacíos, no se carga nada de Meta. Con el Pixel cargado se envían PageView, ViewContent (ficha), AddToCart, InitiateCheckout (enviar pedido) y Contact (cualquier link a WhatsApp), con los mismos SKU (`essential-bordo`, `terra-marino`…) que los datos estructurados, para armar el catálogo de Meta.
 - **Promos** (`site.ts` → `sale`): en `null` no hay promo y el sitio muestra solo el precio de lista (`listPrice`). Para activar una, completar precio, nombre, `until` y `endsOn` (AAAA-MM-DD, lo que Google y Meta leen como vencimiento del precio). Al terminar, volver a `null`.
-- [ ] **Cuotas** (`site.ts` → `installments.amount`): confirmar el monto de cada cuota para $130.000. En `null`, el sitio ofrece las cuotas sin monto. Revisarlo con cada cambio de precio.
+- **Cuotas** (`site.ts` → `installments`): 3 cuotas sin interés con débito vía GOcuotas. El valor de cada cuota se calcula solo (precio vigente ÷ 3). Si pasan a tener recargo, sacar «sin interés» y mostrar el total en cuotas.
 - El dominio por defecto es `https://evhtian.com.ar`. Si publicás en otro, definí `SITE_URL`.
 
 ## SEO

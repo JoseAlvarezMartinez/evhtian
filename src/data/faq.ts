@@ -2,11 +2,10 @@
  * Preguntas frecuentes: se muestran en el inicio (Faq.astro) y se publican como datos estructurados (FAQPage)
  * para Google y los buscadores con IA.
  */
-import { site, formatARS, cashZone, installments, installmentsFor, installmentsPhrase } from '../config/site';
+import { site, formatARS, cashZone, installments, installmentsFor } from '../config/site';
 import { returnsPolicy, tigre } from '../config/shipping';
 
 const { sale } = site;
-const cuotas = installmentsFor();
 
 export const faqs = [
   {
@@ -39,7 +38,7 @@ export const faqs = [
   },
   {
     q: '¿Qué medios de pago aceptan?',
-    a: `Transferencia bancaria y Mercado Pago. También podés pagar en ${installmentsPhrase} con tu tarjeta de débito, a través de ${installments.provider} (${cuotas ? `total en cuotas: ${cuotas.total} por ambo` : 'te pasamos el valor de cada cuota y el total por WhatsApp, antes de que pagues'}). Si tu entrega es en la zona de ${cashZone}, además podés pagar en efectivo cuando recibís tu ambo.`,
+    a: `Transferencia bancaria y Mercado Pago. También podés pagar cada ambo en ${installmentsFor()} con tu tarjeta de débito, a través de ${installments.provider}. Si tu entrega es en la zona de ${cashZone}, además podés pagar en efectivo cuando recibís tu ambo.`,
   },
   {
     q: '¿De qué tela son los ambos?',

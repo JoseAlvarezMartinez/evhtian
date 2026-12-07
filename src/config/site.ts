@@ -5,7 +5,7 @@
 export const formatARS = (n: number) => '$' + Math.round(n).toLocaleString('es-AR');
 
 /** Precio de lista de cada ambo (chaqueta + pantalón), en pesos argentinos. Es el que se cobra cuando no hay promo. */
-const listPrice = 130000;
+const listPrice = 98700;
 
 export interface Sale {
   /** Precio de cada ambo durante la promo. */
@@ -25,26 +25,24 @@ export interface Sale {
  * los sellos «% OFF», el precio tachado, el ahorro y la pregunta sobre la promo.
  * Para activar una, reemplazar `null` por, por ejemplo:
  * { price: 65000, name: 'Black Friday y Cyber Monday', phrase: 'la promo de Black Friday y Cyber Monday', until: '6 de diciembre', endsOn: '2026-12-06' }
- * y revisar el monto de las cuotas (`installments.amount`), que depende del precio.
+ * El precio de la promo tiene que ser menor a `listPrice`, que es el que se muestra tachado.
  */
 const sale = null as Sale | null;
 
-/**
- * Cuotas con tarjeta de débito a través de GOcuotas. `amount` es el monto de cada cuota por ambo y cambia con el precio.
- * El total en cuotas es mayor al precio de contado, así que si hay monto el sitio siempre muestra también el total.
- * TODO: confirmar el monto para $130.000 (con el ambo a $65.000 eran $25.000). En `null`, el sitio ofrece las cuotas
- * sin monto y avisa que el valor se pasa por WhatsApp.
- */
-export const installments = { provider: 'GOcuotas', count: 3, amount: null as number | null };
+/** Precio vigente de cada ambo: el de la promo si hay una, si no el de lista. */
+const price = sale?.price ?? listPrice;
 
-/** Monto de cada cuota y total en cuotas para una cantidad de ambos, ya con formato; `null` si el monto no está definido. */
-export const installmentsFor = (qty = 1) =>
-  installments.amount === null
-    ? null
-    : { each: formatARS(installments.amount * qty), total: formatARS(installments.amount * installments.count * qty) };
-const perAmbo = installmentsFor();
-/** «3 cuotas de $25.000», o «3 cuotas» si el monto no está definido. */
-export const installmentsPhrase = `${installments.count} cuotas${perAmbo ? ` de ${perAmbo.each}` : ''}`;
+/**
+ * Cuotas sin interés con tarjeta de débito, a través de GOcuotas. El total en cuotas es igual al precio de contado,
+ * así que el valor de cada cuota sale del precio vigente y se actualiza solo. Si algún día tienen recargo, hay que
+ * sacar «sin interés» y mostrar el total en cuotas.
+ */
+export const installments = { provider: 'GOcuotas', count: 3 };
+
+/** Valor de cada cuota para una cantidad de ambos, redondeado al peso: «$32.900». */
+export const installmentValue = (qty = 1) => formatARS((price * qty) / installments.count);
+/** «3 cuotas sin interés de $32.900», para una cantidad de ambos. */
+export const installmentsFor = (qty = 1) => `${installments.count} cuotas sin interés de ${installmentValue(qty)}`;
 
 export const site = {
   name: 'Evhtian',
@@ -55,8 +53,8 @@ export const site = {
   description:
     'Ambos médicos para mujer en bengalina elastizada, con moldería exclusiva. Essential y Terra en 5 colores, talles XS a L, a {precio}. Envíos a todo el país.',
 
-  /** Precio vigente de cada ambo: el de la promo si hay una, si no el de lista. Se cambia arriba, en `sale` y `listPrice`. */
-  price: sale?.price ?? listPrice,
+  /** Precio vigente de cada ambo. Se cambia arriba, en `sale` y `listPrice`. */
+  price,
   /** Precio de lista (sin descuento): durante una promo se muestra tachado junto al precio. */
   listPrice,
   sale,
@@ -94,12 +92,10 @@ export const site = {
     },
     {
       id: 'gocuotas',
-      label: `${installments.count} cuotas con débito (${installments.provider})`,
-      short: `${installments.count} cuotas con débito`,
+      label: `${installments.count} cuotas sin interés con débito (${installments.provider})`,
+      short: `${installments.count} cuotas sin interés (débito)`,
       icon: 'card',
-      detail:
-        `Pagás en ${installmentsPhrase} con tu tarjeta de débito, a través de ${installments.provider}. ` +
-        (perAmbo ? `Total en cuotas: ${perAmbo.total} por ambo.` : 'Te pasamos el valor de cada cuota y el total por WhatsApp, antes de que pagues.'),
+      detail: `Pagás cada ambo en ${installmentsFor()} con tu tarjeta de débito, a través de ${installments.provider}.`,
     },
   ],
 } as const;
