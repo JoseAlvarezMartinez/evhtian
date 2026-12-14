@@ -11,14 +11,12 @@
  *   en esa pestaña. Borrarla cuando termine la prueba.
  */
 import type { APIRoute } from 'astro';
-import { site } from '../../config/site';
+import { capiEnabled, sendToMeta } from '../../lib/meta';
 
 export const prerender = false;
 
-/** Versión de la Graph API de Meta. Cada versión dura unos dos años; actualizar cuando Meta avise. */
-const GRAPH_VERSION = 'v24.0';
-
-const EVENTS = new Set(['PageView', 'ViewContent', 'CustomizeProduct', 'AddToCart', 'InitiateCheckout', 'Lead', 'Contact', 'SizeGuideView']);
+// Purchase no está: la compra la manda solo /api/mp/, después de que Mercado Pago confirma el pago.
+const EVENTS = new Set(['PageView', 'ViewContent', 'CustomizeProduct', 'AddToCart', 'InitiateCheckout', 'AddPaymentInfo', 'Lead', 'Contact', 'SizeGuideView', 'ShippingQuote']);
 const TEXT_KEYS = ['content_name', 'content_type', 'model', 'color', 'size', 'order_ref', 'changed', 'contact_reason', 'payment', 'utm_campaign', 'utm_content', 'utm_source'];
 
 const str = (v: unknown, max = 120) => (typeof v === 'string' && v.length ? v.slice(0, max) : undefined);
@@ -57,9 +55,7 @@ function customData(raw: unknown) {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
-  const token = process.env.META_CAPI_TOKEN;
-  const pixel = site.meta.pixelId;
-  if (!token || !pixel) return new Response(null, { status: 204 });
+  if (!capiEnabled()) return new Response(null, { status: 204 });
 
   // Solo se aceptan eventos que vienen del propio sitio.
   const host = new URL(request.url).host;
@@ -94,33 +90,15 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const externalId = str(body.external_id, 64);
   if (externalId && /^[a-f0-9]{64}$/.test(externalId)) userData.external_id = externalId;
 
-  const payload: Record<string, unknown> = {
-    data: [
-      {
-        event_name: name,
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: id,
-        event_source_url: url,
-        action_source: 'website',
-        user_data: userData,
-        custom_data: customData(body.custom_data),
-      },
-    ],
-  };
-  const testCode = process.env.META_TEST_EVENT_CODE;
-  if (testCode) payload.test_event_code = testCode;
-
-  try {
-    const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${pixel}/events?access_token=${encodeURIComponent(token)}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) console.error('CAPI', name, res.status, (await res.text()).slice(0, 300));
-  } catch (err) {
-    console.error('CAPI', name, String(err));
-  }
+  await sendToMeta({
+    event_name: name,
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: id,
+    event_source_url: url,
+    action_source: 'website',
+    user_data: userData,
+    custom_data: customData(body.custom_data),
+  });
   // La respuesta al navegador es siempre vacía: el resultado se ve en los logs de Vercel y en Meta.
   return new Response(null, { status: 204 });
 };

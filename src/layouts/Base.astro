@@ -5,6 +5,7 @@ import montserratLatin from '@fontsource-variable/montserrat/files/montserrat-la
 import MetaPixel from '../components/MetaPixel.astro';
 import { site, homeDescription } from '../config/site';
 import { siteNodes } from '../lib/seo';
+import { payEnabled } from '../lib/mercadopago';
 
 /** Etiquetas Open Graph de producto (Meta las lee para el catálogo y las vistas previas). */
 export interface ProductMeta {
@@ -57,6 +58,7 @@ const jsonLd = noindex
     <meta name="theme-color" content="#fbfaf7" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="format-detection" content="telephone=no" />
+    {payEnabled && <meta name="evhtian:pagos" content="1" />}
     {site.meta.domainVerification && <meta name="facebook-domain-verification" content={site.meta.domainVerification} />}
 
     <link rel="preload" href={montserratLatin} as="font" type="font/woff2" crossorigin />

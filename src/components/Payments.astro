@@ -1,15 +1,26 @@
 ---
 import Icon from './Icon.astro';
 import { site } from '../config/site';
+import { payEnabled } from '../lib/mercadopago';
+
+// Con el cobro online activo, Mercado Pago se paga en la web (no por link de WhatsApp) y va primero.
+const mpDetail = 'Pagás online en el momento: tarjeta de crédito o débito, dinero en cuenta o efectivo en Rapipago y Pago Fácil.';
+const payments = payEnabled
+  ? [...site.payments]
+      .sort((a, b) => Number(b.id === 'mercadopago') - Number(a.id === 'mercadopago'))
+      .map((p) => (p.id === 'mercadopago' ? { ...p, detail: mpDetail } : p))
+  : site.payments;
 ---
 <section id="pagos" class="payments section" aria-labelledby="pagos-title">
   <div class="wrap pay-grid">
     <header class="section-head pay-head">
       <h2 id="pagos-title" data-reveal>Pagá como te quede <em class="accent">más cómodo.</em></h2>
-      <p data-reveal>Elegís cómo pagar al confirmar tu pedido por WhatsApp. Simple, rápido y sin vueltas.</p>
+      <p data-reveal>{payEnabled
+        ? 'Pagás online con Mercado Pago y listo. Si preferís otro medio, nos mandás tu pedido por WhatsApp.'
+        : 'Elegís cómo pagar al confirmar tu pedido por WhatsApp. Simple, rápido y sin vueltas.'}</p>
     </header>
     <ul class="ledger" role="list">
-      {site.payments.map((p, i) => (
+      {payments.map((p, i) => (
         <li class:list={['row', p.id === 'mercadopago' && 'row--feature', `i-${i}`]} data-reveal>
           <span class="row-icon"><Icon name={p.icon} /></span>
           <h3 class="row-label">{p.label}</h3>

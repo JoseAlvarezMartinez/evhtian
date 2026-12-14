@@ -1,0 +1,584 @@
+---
+/**
+ * /pagar/: datos de la clienta y del envío, y el botón que la lleva a pagar a Mercado Pago (src/scripts/checkout.ts).
+ * Solo funciona con Mercado Pago y Andreani cargados; si falta alguno, invita a mandar el pedido por WhatsApp.
+ */
+import Shop from '../layouts/Shop.astro';
+import Icon from '../components/Icon.astro';
+import { installments, cashZone } from '../config/site';
+import { provinces, postalCodeLookup, quoteMaxItems } from '../config/shipping';
+import { payEnabled } from '../lib/mercadopago';
+import { quoteEnabled } from '../lib/andreani';
+
+const ready = payEnabled && quoteEnabled;
+---
+<Shop title="Finalizá tu compra | Evhtian" description="Completá tus datos de envío y pagá tu pedido con Mercado Pago." noindex>
+  <section class="checkout" data-checkout-page>
+    <div class="wrap">
+      <header class="co-head">
+        <a class="co-back" href="/#coleccion"><Icon name="prev" /> Seguir mirando</a>
+        <h1>Finalizá tu compra</h1>
+      </header>
+
+      <div class="co-empty" data-co-empty hidden>
+        <p class="co-empty-title">Tu pedido está vacío</p>
+        <p>Elegí modelo, color y talle, sumalo a tu pedido y volvé acá para pagar.</p>
+        <a class="btn" href="/#coleccion">Elegir mi ambo</a>
+      </div>
+
+      {!ready ? (
+        <div class="co-empty">
+          <p class="co-empty-title">El pago online no está disponible por ahora</p>
+          <p>Mandanos tu pedido por WhatsApp y te respondemos personalmente para coordinar el pago y el envío.</p>
+          <button class="btn" type="button" data-cart-open>Ver mi pedido</button>
+        </div>
+      ) : (
+        <form class="co-grid" data-co-form novalidate hidden>
+          <div class="co-main">
+            <fieldset class="co-step">
+              <legend><span class="co-num">1</span> Tus datos</legend>
+              <div class="co-fields">
+                <label data-field="nombre">
+                  <span>Nombre</span>
+                  <input name="nombre" autocomplete="given-name" maxlength="40" required />
+                  <small class="co-err">Escribí tu nombre.</small>
+                </label>
+                <label data-field="apellido">
+                  <span>Apellido</span>
+                  <input name="apellido" autocomplete="family-name" maxlength="40" required />
+                  <small class="co-err">Escribí tu apellido.</small>
+                </label>
+                <label data-field="dni">
+                  <span>DNI</span>
+                  <input name="dni" inputmode="numeric" autocomplete="off" maxlength="11" required />
+                  <small class="co-err">El DNI tiene 7 u 8 números.</small>
+                </label>
+                <label data-field="telefono">
+                  <span>Celular (WhatsApp)</span>
+                  <input name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="11 2345 6789" required />
+                  <small class="co-err">Escribí tu celular con el código de área.</small>
+                </label>
+                <label class="co-wide" data-field="email">
+                  <span>Email</span>
+                  <input name="email" type="email" inputmode="email" autocomplete="email" maxlength="80" required />
+                  <small class="co-err">Revisá el email: ahí te llega el comprobante de pago.</small>
+                </label>
+              </div>
+              <p class="co-hint">Te escribimos por WhatsApp para pasarte el seguimiento de tu envío.</p>
+            </fieldset>
+
+            <fieldset class="co-step">
+              <legend><span class="co-num">2</span> Envío</legend>
+              <div class="co-cp">
+                <label data-field="cp">
+                  <span>Código postal</span>
+                  <input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="8" placeholder="Ej.: 1648" required data-co-cp />
+                  <small class="co-err">Escribí tu código postal para calcular el envío.</small>
+                </label>
+                <button class="btn btn--ghost" type="button" data-co-quote>Calcular</button>
+              </div>
+              <a class="co-link" href={postalCodeLookup} target="_blank" rel="noopener noreferrer">No sé mi código postal</a>
+              <p class="co-msg" data-co-ship-msg aria-live="polite"></p>
+
+              <div class="co-methods" data-co-methods data-field="metodo" role="radiogroup" aria-label="Cómo querés recibirlo" hidden></div>
+
+              <div class="co-fields" data-co-address hidden>
+                <label class="co-wide" data-field="calle">
+                  <span>Calle</span>
+                  <input name="calle" autocomplete="address-line1" maxlength="60" />
+                  <small class="co-err">Escribí la calle.</small>
+                </label>
+                <label data-field="numero">
+                  <span>Número</span>
+                  <input name="numero" inputmode="numeric" maxlength="10" />
+                  <small class="co-err">Escribí el número (o «S/N»).</small>
+                </label>
+                <label data-field="piso">
+                  <span>Piso y depto. <em>(opcional)</em></span>
+                  <input name="piso" autocomplete="address-line2" maxlength="20" />
+                </label>
+                <label data-field="localidad">
+                  <span>Localidad</span>
+                  <input name="localidad" autocomplete="address-level2" maxlength="50" />
+                  <small class="co-err">Escribí tu localidad.</small>
+                </label>
+                <label data-field="provincia">
+                  <span>Provincia</span>
+                  <select name="provincia" autocomplete="address-level1">
+                    <option value="">Elegí</option>
+                    {provinces.map((p) => <option value={p}>{p}</option>)}
+                  </select>
+                  <small class="co-err">Elegí tu provincia.</small>
+                </label>
+              </div>
+
+              <div class="co-fields" data-co-branch hidden>
+                <label class="co-wide" data-field="sucursal">
+                  <span>Sucursal Andreani donde lo retirás</span>
+                  <select name="sucursal" data-co-branches></select>
+                  <small class="co-err">Elegí la sucursal.</small>
+                </label>
+                <p class="co-hint co-wide" data-co-branch-info></p>
+              </div>
+            </fieldset>
+          </div>
+
+          <aside class="co-summary" aria-labelledby="co-summary-title">
+            <h2 id="co-summary-title">Tu pedido</h2>
+            <ul class="co-items" role="list" data-co-items></ul>
+            <button class="co-edit" type="button" data-cart-open>Modificar pedido</button>
+            <dl class="co-totals tnum">
+              <div><dt>Subtotal</dt><dd data-co-subtotal></dd></div>
+              <div><dt>Envío</dt><dd data-co-ship>Elegilo con tu código postal</dd></div>
+              <div class="co-total"><dt>Total</dt><dd data-co-total></dd></div>
+            </dl>
+            <p class="co-error" data-co-error role="alert" hidden></p>
+            <button class="btn btn--gold btn--block co-pay" type="submit" data-co-pay>Pagar con Mercado Pago</button>
+            <p class="co-secure">
+              <Icon name="shield" />
+              <span>Pagás en Mercado Pago con tarjeta de crédito o débito, dinero en cuenta o efectivo en Rapipago y Pago Fácil. Los datos de tu tarjeta no pasan por nuestra web.</span>
+            </p>
+            <div class="co-alt">
+              <p>¿Preferís transferencia, efectivo en {cashZone.split(',')[0]} o {installments.count} cuotas sin interés con débito? ¿Más de {quoteMaxItems} ambos?</p>
+              <button class="co-alt-btn" type="button" data-cart-open data-co-whatsapp><Icon name="whatsapp" /> Hacé tu pedido por WhatsApp</button>
+            </div>
+          </aside>
+        </form>
+      )}
+    </div>
+  </section>
+</Shop>
+
+<script>
+  import '../scripts/checkout.ts';
+</script>
+
+<style>
+  .checkout {
+    padding-block: var(--s-6) var(--s-9);
+    background: var(--paper);
+  }
+  .co-head {
+    display: grid;
+    gap: var(--s-3);
+    margin-bottom: var(--s-6);
+  }
+  .co-head h1 {
+    font-size: var(--step-4);
+  }
+  .co-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    width: fit-content;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .co-back :global(svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .co-back:hover {
+    color: var(--ink);
+  }
+
+  .co-empty {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-3);
+    max-width: 34rem;
+    padding: var(--s-6);
+    background: var(--paper-2);
+    color: var(--ink-2);
+  }
+  .co-empty-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-2);
+    color: var(--ink);
+  }
+  .co-empty .btn {
+    margin-top: var(--s-2);
+  }
+
+  .co-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 1rem + 3vw, 4rem);
+    align-items: start;
+  }
+  .co-grid[hidden] {
+    display: none;
+  }
+  .co-main {
+    display: grid;
+    gap: var(--s-7);
+  }
+  .co-step {
+    display: grid;
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .co-step legend {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin-bottom: var(--s-4);
+    padding: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-2);
+  }
+  .co-num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .co-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4) var(--s-3);
+  }
+  .co-fields[hidden] {
+    display: none;
+  }
+  .co-wide {
+    grid-column: 1 / -1;
+  }
+  .checkout label {
+    display: grid;
+    gap: var(--s-1);
+    align-content: start;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .checkout label em {
+    font-style: normal;
+    color: var(--ink-3);
+  }
+  .checkout input,
+  .checkout select {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1rem;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+  .checkout input::placeholder {
+    color: var(--ink-3);
+    opacity: 0.7;
+  }
+  .checkout input:hover,
+  .checkout select:hover {
+    border-color: var(--ink-3);
+  }
+  .checkout input:focus-visible,
+  .checkout select:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--gold-50);
+  }
+  .co-err {
+    display: none;
+    font-size: 0.75rem;
+    color: var(--sale);
+  }
+  .is-invalid .co-err {
+    display: block;
+  }
+  .is-invalid :is(input, select) {
+    border-color: var(--sale);
+  }
+  .co-hint {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .co-hint:empty {
+    display: none;
+  }
+
+  .co-cp {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) auto;
+    gap: var(--s-3);
+    align-items: end;
+  }
+  .co-cp .btn {
+    min-height: 3rem;
+  }
+  .co-cp:has(.is-invalid) {
+    align-items: start;
+  }
+  .co-cp:has(.is-invalid) .btn {
+    margin-top: 1.35rem;
+  }
+  .co-link {
+    width: fit-content;
+    margin-top: calc(-1 * var(--s-2));
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .co-msg {
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .co-msg:empty {
+    display: none;
+  }
+  .co-msg.is-error {
+    color: var(--sale);
+  }
+  .co-msg :global(a) {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .co-methods {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .co-methods[hidden] {
+    display: none;
+  }
+  .co-methods :global(.co-method) {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--s-1) var(--s-3);
+    align-items: center;
+    padding: var(--s-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+  .co-methods :global(.co-method:hover) {
+    border-color: var(--ink-3);
+  }
+  .co-methods :global(.co-method:has(input:checked)) {
+    border-color: var(--ink);
+    background: var(--paper-2);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .co-methods :global(.co-method:has(input:focus-visible)) {
+    outline: 2px solid var(--gold-700);
+    outline-offset: 2px;
+  }
+  .co-methods :global(.co-method input) {
+    width: 1.1rem;
+    height: 1.1rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--ink);
+  }
+  .co-methods :global(.co-method-name) {
+    font-size: var(--step-0);
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .co-methods :global(.co-method-detail) {
+    grid-column: 2 / -1;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .co-methods :global(.co-method-price) {
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .is-invalid.co-methods :global(.co-method) {
+    border-color: var(--sale);
+  }
+
+  .co-summary {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-5));
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-6);
+    background: var(--paper-2);
+  }
+  .co-summary h2 {
+    font-size: var(--step-2);
+  }
+  .co-items {
+    display: grid;
+  }
+  .co-items :global(.co-item) {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: var(--s-3);
+    align-items: center;
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .co-items :global(.thumb) {
+    display: block;
+    width: 3.5rem;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--paper-3);
+  }
+  .co-items :global(.thumb img),
+  .co-items :global(.thumb svg) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .co-items :global(.co-item-name) {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .co-items :global(.co-item-meta) {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .co-items :global(.co-item-price) {
+    font-variant-numeric: tabular-nums;
+  }
+  .co-edit {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .co-edit:hover {
+    color: var(--ink);
+  }
+  .co-totals {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .co-totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .co-totals dd {
+    text-align: right;
+  }
+  .co-total {
+    margin-top: var(--s-2);
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line-strong);
+    align-items: baseline;
+  }
+  .co-totals .co-total dt {
+    font-size: var(--step-0);
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .co-totals .co-total dd {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-3);
+    line-height: 1;
+    color: var(--ink);
+  }
+  .co-error {
+    padding: var(--s-3) var(--s-4);
+    border-left: 2px solid var(--sale);
+    background: var(--paper);
+    font-size: var(--step--1);
+    color: var(--ink);
+  }
+  .co-error :global(a) {
+    text-decoration: underline;
+  }
+  .co-pay {
+    min-height: 3.5rem;
+    padding-inline: 1rem;
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.35;
+  }
+  .co-pay.is-busy {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .co-secure {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-2);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .co-secure :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    color: var(--ok);
+  }
+  .co-alt {
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .co-alt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+  .co-alt-btn :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  @media (max-width: 56rem) {
+    .co-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .co-summary {
+      position: static;
+      padding: var(--s-5);
+    }
+  }
+  @media (max-width: 30rem) {
+    .co-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .co-cp {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+</style>

@@ -199,8 +199,60 @@ export const sizeRange = (model: string) => {
   return `${list[0]} a ${list[list.length - 1]}`;
 };
 
+/**
+ * Stock: ambos disponibles de cada color en cada modelo, sumando todos los talles (dato de la dueña, 2026-12-14:
+ * 3 por color en Essential y en Terra), contados en la fecha de `stockCountedAt`. Se muestra en la ficha
+ * («En stock: 3 disponibles en Bordó») y en las tarjetas, y limita cuántos se pueden sumar al pedido.
+ *
+ * Con Mercado Pago activo (src/lib/stock.ts), las compras pagadas en la web después de `stockCountedAt` se
+ * descuentan solas. Las ventas por WhatsApp (transferencia, efectivo, GOcuotas) no: cuando hay una, se vuelve a
+ * contar, se ponen acá los números nuevos y se cambia `stockCountedAt` a ese momento. En 0 el color aparece
+ * «Sin stock» y no se puede agregar.
+ */
+export const stock: Record<ModelId, Record<ColorId, number>> = {
+  essential: { bordo: 3, rosa: 3, negro: 3, marino: 3, verde: 3 },
+  terra: { bordo: 3, rosa: 3, negro: 3, marino: 3, verde: 3 },
+};
+
+/** Ambos disponibles de un modelo en un color (0 si no hay). */
+export const stockFor = (model: string, color: string) => stock[model as ModelId]?.[color as ColorId] ?? 0;
+
+/** Momento en que se contaron los números de `stock`, con hora de Argentina. Las ventas online anteriores ya están descontadas. */
+export const stockCountedAt = '2026-12-14T00:00:00-03:00';
+
+/** Leyenda de stock de la ficha: «En stock: 3 disponibles en Bordó». */
+export const stockLabel = (n: number, colorName: string) =>
+  n <= 0 ? `Sin stock en ${colorName}` : n === 1 ? `En stock: último disponible en ${colorName}` : `En stock: ${n} disponibles en ${colorName}`;
+
 /** SKU de cada variante (modelo + color). Es el mismo ID en los datos estructurados, en Meta y en el Pixel. */
 export const skuFor = (model: string, color: string) => `${model}-${color}`;
+
+/** Artículo de un pedido: modelo, color, talle y cantidad. */
+export interface LineItem {
+  model: ModelId;
+  color: ColorId;
+  size: SizeId;
+  qty: number;
+}
+
+/** ¿Existe esa combinación? (el talle tiene que ser uno de los que vende el modelo: el Terra no viene en XS) */
+export const isVariant = (model: unknown, color: unknown, size: unknown) =>
+  colors.some((c) => c.id === color) && models.some((m) => m.id === model && m.sizes.includes(size as SizeId));
+
+/**
+ * Artículos de un pedido en texto corto, como viajan en Mercado Pago: «terra-bordo-M:1,essential-negro-S:2».
+ * El ID de cada artículo (terra-bordo-M) es también el del ítem del cobro.
+ */
+export const itemId = (i: Omit<LineItem, 'qty'>) => `${i.model}-${i.color}-${i.size}`;
+export const encodeItems = (items: LineItem[]) => items.map((i) => `${itemId(i)}:${i.qty}`).join(',');
+export function decodeItems(raw: unknown): LineItem[] {
+  if (typeof raw !== 'string') return [];
+  return raw.split(',').flatMap((part) => {
+    const m = part.trim().match(/^([a-z]+)-([a-z]+)-([A-Z]{1,3}):(\d{1,3})$/);
+    if (!m || !isVariant(m[1], m[2], m[3]) || Number(m[4]) < 1) return [];
+    return [{ model: m[1] as ModelId, color: m[2] as ColorId, size: m[3] as SizeId, qty: Number(m[4]) }];
+  });
+}
 
 export const modelById = (id: string) => models.find((m) => m.id === id);
 export const colorById = (id: string) => colors.find((c) => c.id === id);

@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { colors, sizesFor, models, sizeChartFor, type ColorId, type ModelId } from '../data/catalog';
+import { colors, sizesFor, models, sizeChartFor, stockFor, stockLabel, type ColorId, type ModelId } from '../data/catalog';
 import { whatsappHref } from '../config/site';
 const sizeAsk = whatsappHref('¡Hola Evhtian! Quiero que me ayuden a elegir mi talle.');
 
@@ -12,7 +12,8 @@ interface Props {
   compact?: boolean;
 }
 const { uid, model, color, selectableModel = false, compact = false } = Astro.props;
-const colorName = colors.find((c) => c.id === color)?.name;
+const colorName = colors.find((c) => c.id === color)?.name ?? '';
+const inStock = stockFor(model, color);
 // Con medidas cargadas, «Guía de talles» abre el modal (SizeGuide); sin medidas, la consulta va por WhatsApp.
 const hasGuide = sizeChartFor(model).length > 0;
 ---
@@ -37,12 +38,16 @@ const hasGuide = sizeChartFor(model).length > 0;
     </div>
     <div class="swatches">
       {colors.map((c) => (
-        <label class:list={['swatch', `c-${c.id}`]} title={c.name}>
-          <input type="radio" name={`${uid}-color`} value={c.id} checked={c.id === color} aria-label={c.name} data-color-input />
+        <label class:list={['swatch', `c-${c.id}`, stockFor(model, c.id) <= 0 && 'is-out']} title={stockFor(model, c.id) <= 0 ? `${c.name} (sin stock)` : c.name}>
+          <input type="radio" name={`${uid}-color`} value={c.id} checked={c.id === color} aria-label={stockFor(model, c.id) <= 0 ? `${c.name}, sin stock` : c.name} data-color-input />
           <span class="swatch-dot"></span>
         </label>
       ))}
     </div>
+    <p class:list={['stock', inStock <= 0 && 'is-out']} data-stock aria-live="polite">
+      <span class="stock-dot" aria-hidden="true"></span>
+      <span data-stock-text>{stockLabel(inStock, colorName)}</span>
+    </p>
   </fieldset>
 
   <fieldset class="opt">
@@ -159,6 +164,41 @@ const hasGuide = sizeChartFor(model).length > 0;
   }
   .size-hint:empty {
     display: none;
+  }
+  /* Stock del color elegido: punto verde «En stock», gris si no hay. */
+  .stock {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: var(--s-3);
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--ok);
+  }
+  .stock-dot {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .stock-dot::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.18;
+  }
+  .stock.is-out {
+    color: var(--ink-3);
+  }
+  .swatch.is-out {
+    opacity: 0.4;
+  }
+  .buy--compact .stock {
+    margin-top: var(--s-2);
   }
   .buy-row {
     display: flex;

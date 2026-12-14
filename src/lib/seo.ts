@@ -7,7 +7,7 @@ import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { site, instagramHref, homeDescription } from '../config/site';
 import { returnsPolicy } from '../config/shipping';
-import { colors, fabric, skuFor, type Model, type ColorId } from '../data/catalog';
+import { colors, fabric, skuFor, stockFor, type Model, type ColorId } from '../data/catalog';
 import { photoFor } from '../data/photos';
 import { faqs } from '../data/faq';
 
@@ -81,7 +81,7 @@ function returnPolicyNode(origin: URL): Node {
 }
 
 /** Oferta de una variante: precio vigente y, si hay promo, precio de lista tachado y vencimiento. */
-function offer(url: string, origin: URL): Node {
+function offer(url: string, origin: URL, inStock = true): Node {
   return {
     '@type': 'Offer',
     url,
@@ -96,7 +96,7 @@ function offer(url: string, origin: URL): Node {
         priceCurrency: 'ARS',
       },
     }),
-    availability: 'https://schema.org/InStock',
+    availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     itemCondition: 'https://schema.org/NewCondition',
     seller: { '@id': ids(origin).org },
     // Sin shippingDetails: el costo del envío se cotiza por WhatsApp y Google exige una tarifa fija si se declara.
@@ -121,7 +121,7 @@ export async function productGroupNode(model: Model, pageUrl: URL, origin: URL, 
         color: c.name,
         url,
         ...(img && { image: (await shareImage(img, origin)).url }),
-        offers: offer(url, origin),
+        offers: offer(url, origin, stockFor(model.id, c.id) > 0),
       };
     }),
   );

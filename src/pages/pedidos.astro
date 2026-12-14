@@ -1,0 +1,254 @@
+---
+/**
+ * /pedidos/: página de la dueña con los pedidos pagados por Mercado Pago (últimos 90 días) y el stock en vivo.
+ * Pide la contraseña PEDIDOS_CLAVE; los datos los trae src/scripts/orders-admin.ts desde /api/pedidos/.
+ * No aparece en Google ni en el sitemap.
+ */
+import Base from '../layouts/Base.astro';
+import BrandMark from '../components/BrandMark.astro';
+---
+<Base title="Pedidos | Evhtian" description="Pedidos de la tienda." noindex>
+  <main class="admin" data-admin>
+    <header class="admin-head">
+      <a href="/" class="admin-brand" aria-label="Ir a la tienda"><BrandMark kind="mark" class="admin-mark" /><BrandMark kind="wordmark" class="admin-word" /></a>
+      <div class="admin-tools" data-admin-tools hidden>
+        <button class="btn btn--ghost admin-btn" type="button" data-admin-refresh>Actualizar</button>
+        <button class="admin-out" type="button" data-admin-logout>Salir</button>
+      </div>
+    </header>
+
+    <form class="admin-login" data-admin-login>
+      <h1>Pedidos</h1>
+      <label>
+        <span>Contraseña</span>
+        <input type="password" name="clave" autocomplete="current-password" required />
+      </label>
+      <p class="admin-msg" data-admin-msg role="alert"></p>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+
+    <div class="admin-body" data-admin-body hidden>
+      <section aria-labelledby="stock-title">
+        <h2 id="stock-title">Stock</h2>
+        <p class="admin-note" data-admin-stock-note></p>
+        <div class="admin-scroll">
+          <table class="admin-stock tnum" data-admin-stock></table>
+        </div>
+      </section>
+      <section aria-labelledby="orders-title">
+        <h2 id="orders-title">Pedidos <span class="admin-count" data-admin-count></span></h2>
+        <p class="admin-note">Pagos de la web en Mercado Pago de los últimos 90 días, del más nuevo al más viejo.</p>
+        <div class="admin-orders" data-admin-orders></div>
+      </section>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import '../scripts/orders-admin.ts';
+</script>
+
+<style>
+  .admin {
+    width: min(100% - 2rem, 60rem);
+    margin-inline: auto;
+    padding-block: var(--s-5) var(--s-9);
+  }
+  .admin-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-4);
+    padding-bottom: var(--s-4);
+    margin-bottom: var(--s-6);
+    border-bottom: 1px solid var(--line);
+  }
+  .admin-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .admin-brand :global(.admin-mark) {
+    width: 2.1rem;
+  }
+  .admin-brand :global(.admin-word) {
+    width: 8.5rem;
+  }
+  .admin-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .admin-tools[hidden] {
+    display: none;
+  }
+  .admin-btn {
+    min-height: 2.5rem;
+  }
+  .admin-out {
+    border: 0;
+    background: none;
+    color: var(--ink-3);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .admin-login {
+    display: grid;
+    gap: var(--s-4);
+    max-width: 22rem;
+  }
+  .admin-login[hidden] {
+    display: none;
+  }
+  .admin-login h1 {
+    font-size: var(--step-4);
+  }
+  .admin-login label {
+    display: grid;
+    gap: var(--s-1);
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .admin-login input {
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+    font-size: 1rem;
+  }
+  .admin-msg {
+    font-size: var(--step--1);
+    color: var(--sale);
+  }
+  .admin-msg:empty {
+    display: none;
+  }
+  .admin-body {
+    display: grid;
+    gap: var(--s-8);
+  }
+  .admin-body[hidden] {
+    display: none;
+  }
+  .admin-body h2 {
+    font-size: var(--step-3);
+    margin-bottom: var(--s-2);
+  }
+  .admin-count {
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .admin-note {
+    margin-bottom: var(--s-4);
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .admin-scroll {
+    overflow-x: auto;
+  }
+  .admin-stock {
+    min-width: 32rem;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+  }
+  .admin-stock :global(th),
+  .admin-stock :global(td) {
+    padding: var(--s-2) var(--s-3);
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+  }
+  .admin-stock :global(th:first-child) {
+    text-align: left;
+  }
+  .admin-stock :global(.is-low) {
+    color: var(--gold-700);
+    font-weight: 600;
+  }
+  .admin-stock :global(.is-out) {
+    color: var(--sale);
+    font-weight: 600;
+  }
+  .admin-orders {
+    display: grid;
+    gap: var(--s-6);
+  }
+  .admin-orders :global(h3) {
+    font-size: var(--step-1);
+    margin-bottom: var(--s-3);
+  }
+  .admin-orders :global(.order-list) {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .admin-orders :global(.card) {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-5);
+    background: var(--paper-2);
+  }
+  .admin-orders :global(.card-top) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--s-2) var(--s-4);
+  }
+  .admin-orders :global(.card-ref) {
+    font-weight: 600;
+    font-size: var(--step-1);
+  }
+  .admin-orders :global(.card-date) {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .admin-orders :global(.card-total) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-2);
+  }
+  .admin-orders :global(.badge) {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--paper-3);
+  }
+  .admin-orders :global(.badge--aprobado) {
+    background: var(--ok);
+    color: var(--paper);
+  }
+  .admin-orders :global(.badge--pendiente) {
+    background: var(--gold-200);
+  }
+  .admin-orders :global(.badge--devuelto) {
+    background: var(--sale);
+    color: var(--paper);
+  }
+  .admin-orders :global(.card-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--s-3) var(--s-5);
+    font-size: var(--step--1);
+  }
+  .admin-orders :global(.card-grid dt) {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .admin-orders :global(.card-grid dd) {
+    margin: 0;
+    color: var(--ink);
+  }
+  .admin-orders :global(.card-grid a) {
+    text-decoration: underline;
+  }
+  .admin-orders :global(.empty) {
+    color: var(--ink-3);
+  }
+</style>

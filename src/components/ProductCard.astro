@@ -2,7 +2,7 @@
 /** Tarjeta de presentación de un modelo: lleva a su página de detalle. */
 import ProductVisual from './ProductVisual.astro';
 import Icon from './Icon.astro';
-import { colors, type ColorId, type Model } from '../data/catalog';
+import { colors, stockFor, type ColorId, type Model } from '../data/catalog';
 import { site, formatARS, saleOff, saleSaving } from '../config/site';
 
 interface Props {
@@ -15,6 +15,10 @@ const { model, color, uid, headingLevel = 'h3' } = Astro.props;
 const href = `/ambos/${model.id}/`;
 const Heading = headingLevel;
 const { sale } = site;
+// Colores con stock de este modelo: «En stock en los 5 colores».
+const inStock = colors.filter((c) => stockFor(model.id, c.id) > 0).length;
+const stockText =
+  inStock === 0 ? 'Sin stock por ahora' : inStock === colors.length ? `En stock en los ${inStock} colores` : `En stock en ${inStock} de ${colors.length} colores`;
 ---
 <article class:list={['card', `c-${color}`]} data-viewer data-card data-model={model.id} data-color={color} data-href={href}>
   <div class="card-media">
@@ -30,6 +34,7 @@ const { sale } = site;
       <p class="card-price tnum">{sale && <><s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s> <span class="sr-only">Ahora: </span></>}{formatARS(site.price)}</p>
     </div>
     {sale && <p class="card-sale"><span class="saving">Ahorrás {formatARS(saleSaving)}</span> · hasta el {sale.until}</p>}
+    <p class:list={['card-stock', inStock === 0 && 'is-out']} data-card-stock={model.id}><span class="card-stock-dot" aria-hidden="true"></span><span data-card-stock-text>{stockText}</span></p>
     <p class="card-tagline">{model.tagline}</p>
     <p class="card-teaser">{model.teaser}</p>
     <div class="card-foot">
@@ -155,6 +160,28 @@ const { sale } = site;
     font-size: var(--step--1);
     font-weight: 500;
     color: var(--gold-700);
+  }
+  .card-stock {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--ok);
+  }
+  .card-stock-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 0.22rem rgb(61 107 69 / 0.16);
+  }
+  .card-stock.is-out {
+    color: var(--ink-3);
+  }
+  .card-stock.is-out .card-stock-dot {
+    box-shadow: none;
   }
   .card-tagline {
     color: var(--gold-700);

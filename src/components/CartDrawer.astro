@@ -1,6 +1,13 @@
 ---
 import Icon from './Icon.astro';
+import ShippingQuote from './ShippingQuote.astro';
 import { site, cashZone } from '../config/site';
+import { quoteEnabled } from '../lib/andreani';
+import { payEnabled } from '../lib/mercadopago';
+
+// Con el cobro online activo, Mercado Pago va primero y elegido: el botón lleva a /pagar/. Con los demás medios,
+// el pedido se sigue mandando por WhatsApp.
+const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 'mercadopago') - Number(a.id === 'mercadopago')) : site.payments;
 ---
 <dialog class="cart" id="cart" aria-labelledby="cart-title" data-cart>
   <div class="cart-inner">
@@ -10,6 +17,7 @@ import { site, cashZone } from '../config/site';
     </header>
 
     <div class="cart-body">
+      <p class="cart-notice" data-cart-notice role="status" hidden></p>
       <ul class="items" role="list" data-cart-items></ul>
       <div class="empty" data-cart-empty>
         <p class="empty-title">Tu pedido está vacío</p>
@@ -20,20 +28,24 @@ import { site, cashZone } from '../config/site';
     <form class="cart-foot" data-checkout novalidate>
       <dl class="totals tnum">
         {site.sale && <div class="saving-row" data-saving-row hidden><dt>Ahorrás con {site.sale.phrase}</dt><dd data-saving>$0</dd></div>}
-        <div class="total"><dt>Total</dt><dd data-total>$0</dd></div>
+        <div data-ship-row hidden><dt data-ship-label>Envío</dt><dd data-ship-cost></dd></div>
+        <div class="total"><dt data-total-label>Total</dt><dd data-total>$0</dd></div>
       </dl>
-      <p class="ship-note">El envío te lo cotizamos por WhatsApp según tu localidad.</p>
+      {quoteEnabled
+        ? <ShippingQuote uid="cart-ship" mode="pick" label="Calculá el envío de tu pedido" />
+        : <p class="ship-note">El envío te lo cotizamos por WhatsApp según tu localidad.</p>}
 
       <fieldset class="pay">
         <legend>¿Cómo querés pagar?</legend>
         <div class="pay-opts">
-          {site.payments.map((p, i) => (
+          {payments.map((p, i) => (
             <label class="pay-opt">
               <input type="radio" name="pago" value={p.id === 'efectivo' ? `${p.label} (${cashZone})` : p.label} checked={i === 0} data-pay={p.id} />
               <span><Icon name={p.icon} /> {p.short}</span>
             </label>
           ))}
         </div>
+        {payEnabled && <p class="pay-note pay-note--mp">Pagás ahora, online: tarjeta de crédito o débito, dinero en Mercado Pago o efectivo en Rapipago y Pago Fácil.</p>}
         <p class="pay-note pay-note--cash">El pago en efectivo es solo para entregas en la zona de {cashZone}.</p>
         <p class="pay-note pay-note--cuotas" data-cuotas-note aria-live="polite"></p>
       </fieldset>
@@ -50,10 +62,16 @@ import { site, cashZone } from '../config/site';
       </div>
 
       <div class="send-bar">
-        <button class="btn btn--gold btn--block send" type="submit" data-send>
+        {payEnabled && (
+          <a class="btn btn--gold btn--block send send--pay" href="/pagar/" data-pay-now>
+            Continuar al pago <Icon name="arrow" />
+          </a>
+          <p class="fine fine--pay">Completás tus datos de envío y pagás con Mercado Pago.</p>
+        )}
+        <button class="btn btn--gold btn--block send send--wa" type="submit" data-send>
           <Icon name="whatsapp" /> Enviar pedido por WhatsApp
         </button>
-        <p class="fine">Te respondemos personalmente para confirmar disponibilidad, pago y el costo del envío.</p>
+        <p class="fine fine--wa">Te respondemos personalmente para confirmar el pago y {quoteEnabled ? 'el envío' : 'el costo del envío'}.</p>
       </div>
     </form>
     </div>
@@ -236,6 +254,7 @@ import { site, cashZone } from '../config/site';
     font-size: 0.8125rem;
     color: var(--gold-700);
   }
+  .pay:has(input[data-pay='mercadopago']:checked) .pay-note--mp,
   .pay:has(input[data-pay='efectivo']:checked) .pay-note--cash,
   .pay:has(input[data-pay='gocuotas']:checked) .pay-note--cuotas {
     display: block;
@@ -329,6 +348,28 @@ import { site, cashZone } from '../config/site';
   }
   .send {
     min-height: 3.5rem;
+  }
+  /* Con Mercado Pago elegido: «Continuar al pago» y sin los campos del mensaje de WhatsApp. */
+  .send--pay,
+  .fine--pay {
+    display: none;
+  }
+  .cart-foot:has(input[data-pay='mercadopago']:checked) .send--pay {
+    display: inline-flex;
+  }
+  .cart-foot:has(input[data-pay='mercadopago']:checked) .fine--pay {
+    display: block;
+  }
+  .cart-foot:has(.send--pay):has(input[data-pay='mercadopago']:checked) :is(.send--wa, .fine--wa, .fields) {
+    display: none;
+  }
+  .cart-notice {
+    margin-top: var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    border-left: 2px solid var(--sale);
+    background: var(--paper-2);
+    font-size: var(--step--1);
+    color: var(--ink-2);
   }
   .fine {
     font-size: 0.75rem;

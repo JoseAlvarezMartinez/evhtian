@@ -1,0 +1,179 @@
+---
+/**
+ * Cotizador de envío por código postal (Andreani). Lo maneja src/scripts/shipping-quote.ts.
+ * - mode «show»: muestra las tarifas de `items` ambos (ficha del modelo, sección de envíos).
+ * - mode «pick»: dentro del pedido, cotiza la cantidad del carrito y deja elegir domicilio o sucursal; la opción
+ *   elegida suma al total y viaja en el mensaje de WhatsApp.
+ * No usa <form> propio: en el pedido va dentro del formulario de checkout (Enter cotiza, no envía el pedido).
+ * Solo se muestra si la cuenta de Andreani está cargada (quoteEnabled): si no, cada lugar deja su texto de siempre.
+ */
+import Icon from './Icon.astro';
+import { postalCodeLookup } from '../config/shipping';
+
+interface Props {
+  uid: string;
+  mode?: 'show' | 'pick';
+  items?: number;
+  label?: string;
+  model?: string;
+}
+const { uid, mode = 'show', items = 1, label = 'Calculá tu envío', model } = Astro.props;
+---
+<div class:list={['sq', `sq--${mode}`]} data-ship-quote data-mode={mode} data-items={items} data-model={model}>
+  <label class="sq-label" for={`${uid}-cp`}><Icon name="truck" /> {label}</label>
+  <div class="sq-row">
+    <input
+      id={`${uid}-cp`}
+      class="sq-input tnum"
+      type="text"
+      inputmode="numeric"
+      autocomplete="postal-code"
+      enterkeyhint="go"
+      maxlength="9"
+      placeholder="Tu código postal"
+      aria-describedby={`${uid}-msg`}
+      data-ship-cp
+    />
+    <button class="btn btn--ghost sq-btn" type="button" data-ship-go>Calcular</button>
+  </div>
+  <p class="sq-msg" id={`${uid}-msg`} aria-live="polite" data-ship-msg></p>
+  {mode === 'pick'
+    ? <div class="sq-options" role="radiogroup" aria-label="Forma de envío" data-ship-options hidden></div>
+    : <ul class="sq-options" role="list" data-ship-options hidden></ul>}
+  <p class="sq-note" data-ship-note hidden></p>
+  <a class="sq-help" href={postalCodeLookup} target="_blank" rel="noopener noreferrer">No sé mi código postal</a>
+</div>
+
+<style>
+  .sq {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--paper-2);
+  }
+  .sq-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sq-label :global(svg) {
+    width: 1.2rem;
+    height: 1.2rem;
+    color: var(--gold-700);
+  }
+  .sq-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2);
+  }
+  .sq-input {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    transition: border-color var(--dur-2) var(--ease-out);
+  }
+  .sq-input:hover {
+    border-color: var(--ink-3);
+  }
+  .sq-input:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--gold-50);
+  }
+  .sq-btn {
+    min-height: 2.75rem;
+    padding-inline: 1.1rem;
+  }
+  .sq.is-loading .sq-btn {
+    cursor: progress;
+  }
+  .sq-msg {
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .sq-msg:empty {
+    display: none;
+  }
+  .sq.is-error .sq-msg {
+    color: var(--sale, #9b2c2c);
+  }
+  .sq-msg :global(a) {
+    color: inherit;
+    font-weight: 600;
+  }
+  .sq-options {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .sq-options :global(.sq-opt) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-3);
+    font-size: var(--step--1);
+  }
+  .sq-options :global(.sq-opt-name) {
+    color: var(--ink-2);
+  }
+  .sq-options :global(.sq-opt-price) {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* En el pedido: opciones elegibles, como los medios de pago. */
+  .sq--pick .sq-options :global(.sq-opt) {
+    position: relative;
+  }
+  .sq--pick .sq-options :global(input) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .sq--pick .sq-options :global(.sq-opt-body) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+    pointer-events: none;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+  .sq--pick .sq-options :global(input:checked + .sq-opt-body) {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .sq--pick .sq-options :global(input:focus-visible + .sq-opt-body) {
+    outline: 2px solid var(--gold-700);
+    outline-offset: 2px;
+  }
+  .sq-note {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .sq-help {
+    justify-self: start;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .sq-help:hover {
+    color: var(--ink);
+  }
+</style>

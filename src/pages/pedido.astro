@@ -1,0 +1,203 @@
+---
+/**
+ * /pedido/: la clienta vuelve acá desde Mercado Pago. src/scripts/order-status.ts pregunta el estado del pago y
+ * muestra la confirmación (y vacía el carrito), el cupón pendiente o el pago rechazado.
+ */
+import Shop from '../layouts/Shop.astro';
+import Icon from '../components/Icon.astro';
+import { whatsappHref } from '../config/site';
+---
+<Shop title="Tu pedido | Evhtian" description="Estado de tu pedido en Evhtian." noindex>
+  <section class="order" data-order-page>
+    <div class="wrap order-wrap">
+      <div class="order-state" data-state="cargando">
+        <p class="order-kicker">Un momento</p>
+        <h1>Estamos confirmando tu pago…</h1>
+      </div>
+
+      <div class="order-state" data-state="aprobado" hidden>
+        <span class="order-icon order-icon--ok"><Icon name="check" /></span>
+        <p class="order-kicker" data-order-ref></p>
+        <h1 data-order-title>¡Listo! Recibimos tu pago</h1>
+        <p class="order-lead">Te llega el comprobante de Mercado Pago por email. En breve te escribimos por WhatsApp para confirmar los datos del envío.</p>
+        <ol class="order-steps" data-order-steps></ol>
+      </div>
+
+      <div class="order-state" data-state="pendiente" hidden>
+        <span class="order-icon"><Icon name="cash" /></span>
+        <p class="order-kicker" data-order-ref></p>
+        <h1>Tu pago está pendiente</h1>
+        <p class="order-lead" data-order-pending></p>
+        <a class="btn btn--gold" data-order-coupon href="#" target="_blank" rel="noopener noreferrer" hidden>Ver el cupón para pagar</a>
+      </div>
+
+      <div class="order-state" data-state="rechazado" hidden>
+        <span class="order-icon order-icon--no"><Icon name="close" /></span>
+        <h1>No se pudo hacer el pago</h1>
+        <p class="order-lead" data-order-reason>Mercado Pago no aprobó el pago. Tu pedido sigue guardado: podés probar con otro medio de pago.</p>
+        <div class="order-actions">
+          <a class="btn btn--gold" href="/pagar/">Volver a intentar</a>
+        </div>
+      </div>
+
+      <div class="order-state" data-state="cancelado" hidden>
+        <h1>No completaste el pago</h1>
+        <p class="order-lead">Tu pedido sigue guardado. Cuando quieras, volvé a intentarlo.</p>
+        <div class="order-actions">
+          <a class="btn btn--gold" href="/pagar/">Volver al pago</a>
+        </div>
+      </div>
+
+      <div class="order-state" data-state="error" hidden>
+        <h1>Todavía no pudimos confirmar tu pago</h1>
+        <p class="order-lead">Si pagaste, no te preocupes: te llega el comprobante de Mercado Pago por email y el pago lo vemos en nuestra cuenta. Escribinos por WhatsApp con tu número de pedido y lo revisamos.</p>
+      </div>
+
+      <div class="order-box" data-order-box hidden>
+        <ul class="order-items" role="list" data-order-items></ul>
+        <dl class="order-totals tnum" data-order-totals></dl>
+      </div>
+
+      <div class="order-actions order-actions--end">
+        <a class="btn btn--ghost" data-order-wa href={whatsappHref('¡Hola Evhtian! Tengo una consulta sobre mi pedido.')} data-wa-reason="pedido">
+          <Icon name="whatsapp" /> Escribinos por WhatsApp
+        </a>
+        <a class="order-link" href="/#coleccion">Seguir mirando</a>
+      </div>
+    </div>
+  </section>
+</Shop>
+
+<script>
+  import '../scripts/order-status.ts';
+</script>
+
+<style>
+  .order {
+    padding-block: var(--s-8) var(--s-9);
+  }
+  .order-wrap {
+    display: grid;
+    gap: var(--s-6);
+    max-width: 40rem;
+  }
+  .order-state {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-3);
+  }
+  .order-state[hidden] {
+    display: none;
+  }
+  .order-state h1 {
+    font-size: var(--step-4);
+  }
+  .order-kicker {
+    font-size: var(--step--1);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+  }
+  .order-kicker:empty {
+    display: none;
+  }
+  .order-lead {
+    font-size: var(--step-1);
+    color: var(--ink-2);
+  }
+  .order-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--paper-2);
+    color: var(--gold-700);
+  }
+  .order-icon :global(svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .order-icon--ok {
+    background: var(--ok);
+    color: var(--paper);
+  }
+  .order-icon--no {
+    background: var(--sale);
+    color: var(--paper);
+  }
+  .order-steps {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-3);
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .order-steps :global(li) {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: var(--s-3);
+    color: var(--ink-2);
+    counter-increment: step;
+  }
+  .order-steps :global(li)::before {
+    content: counter(step);
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    color: var(--ink);
+  }
+  .order-box {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    background: var(--paper-2);
+  }
+  .order-box[hidden] {
+    display: none;
+  }
+  .order-items :global(li) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding-block: var(--s-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .order-totals {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .order-totals :global(div) {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .order-totals :global(div:last-child) {
+    margin-top: var(--s-1);
+    font-size: var(--step-1);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .order-actions--end {
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+  }
+  .order-link {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

@@ -8,6 +8,8 @@ import FabricStory from '../../components/FabricStory.astro';
 import Sizes from '../../components/Sizes.astro';
 import SizeGuide from '../../components/SizeGuide.astro';
 import Icon from '../../components/Icon.astro';
+import ShippingQuote from '../../components/ShippingQuote.astro';
+import { quoteEnabled } from '../../lib/andreani';
 import { colors, models, sizeChartFor, sizeRange, type ColorId, type Model } from '../../data/catalog';
 import Lightbox from '../../components/Lightbox.astro';
 import { detailPhotos, hasAllPhotos, hasColorDetails } from '../../data/photos';
@@ -135,6 +137,7 @@ const schema = [
         </div>
       </div>
       <BuyForm uid="pdp" model={model.id} color={color} />
+      {quoteEnabled && <div class="pdp-ship"><ShippingQuote uid="pdp-ship" model={model.id} /></div>}
       <ul class="pdp-pay pdp-assure" role="list">
         <li><Icon name="truck" /> Envíos a todo el país</li>
         <li><Icon name="pin" /> Entrega en mano en {tigre.zone}</li>
@@ -178,8 +181,8 @@ const schema = [
     </div>
   </section>
 
-  <FabricStory />
   <Sizes model={model.id} />
+  <FabricStory />
 
   <section class="other section" aria-labelledby="other-title">
     <div class="wrap other-grid">
@@ -482,6 +485,9 @@ const schema = [
     height: 1.1rem;
     color: var(--gold-700);
     flex: none;
+  }
+  .pdp-ship {
+    margin-top: var(--s-5);
   }
   .pdp-assure {
     padding-block: var(--s-4);

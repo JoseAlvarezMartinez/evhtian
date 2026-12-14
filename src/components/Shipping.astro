@@ -1,11 +1,14 @@
 ---
 /**
- * Envíos: entrega en mano en Tigre (con efectivo al recibir) y Andreani al resto del país. El costo se cotiza por WhatsApp
- * (decisión de la dueña, 2026-11-26: sin cotizador en la web). Valores en src/config/shipping.ts.
+ * Envíos: entrega en mano en Tigre (con efectivo al recibir) y Andreani al resto del país. Con la cuenta de Andreani
+ * cargada, el costo se calcula acá con el código postal (pedido de la dueña, 2026-12-14); si no, se cotiza por WhatsApp.
+ * Valores en src/config/shipping.ts.
  */
 import Icon from './Icon.astro';
+import ShippingQuote from './ShippingQuote.astro';
 import { whatsappHref } from '../config/site';
-import { dispatchDays, tigre } from '../config/shipping';
+import { andreaniDays, dispatchDays, tigre } from '../config/shipping';
+import { quoteEnabled } from '../lib/andreani';
 
 const quoteHref = whatsappHref('¡Hola Evhtian! Quiero cotizar el envío.\nLocalidad y código postal: \nCantidad de ambos: ');
 
@@ -18,7 +21,7 @@ const facts = [
   {
     icon: 'truck',
     title: 'Al resto del país, por Andreani',
-    text: 'A tu domicilio o a la sucursal Andreani que elijas, con número de seguimiento. Andreani entrega en 2 a 3 días hábiles; a las provincias más lejanas puede tardar algo más.',
+    text: `A tu domicilio o a la sucursal Andreani que elijas, con número de seguimiento. Andreani entrega en ${andreaniDays}; a las provincias más lejanas puede tardar algo más.`,
   },
   {
     icon: 'bag',
@@ -32,14 +35,30 @@ const facts = [
     <div class="ship-copy">
       <header class="section-head">
         <h2 id="envios-title" data-reveal>Tu ambo, <em class="accent">en tu puerta.</em></h2>
-        <p data-reveal>
-          Enviamos a todo el país. Te cotizamos el envío por WhatsApp según tu dirección y la cantidad de ambos: sabés el total exacto antes
-          de pagar, sin sorpresas.
-        </p>
+        {quoteEnabled ? (
+          <p data-reveal>
+            Enviamos a todo el país. Escribí tu código postal y mirá al instante cuánto cuesta el envío por Andreani, a tu domicilio o a
+            sucursal: sabés el total exacto antes de pagar, sin sorpresas.
+          </p>
+        ) : (
+          <p data-reveal>
+            Enviamos a todo el país. Te cotizamos el envío por WhatsApp según tu dirección y la cantidad de ambos: sabés el total exacto antes
+            de pagar, sin sorpresas.
+          </p>
+        )}
       </header>
-      <a class="btn" href={quoteHref} target="_blank" rel="noopener noreferrer" data-reveal>
-        <Icon name="whatsapp" /> Cotizar mi envío
-      </a>
+      {quoteEnabled ? (
+        <div class="ship-quote" data-reveal>
+          <ShippingQuote uid="home-ship" label="Calculá tu envío (1 ambo)" />
+          <a class="ship-ask" href={quoteHref} target="_blank" rel="noopener noreferrer">
+            <Icon name="whatsapp" /> ¿Llevás varios o preferís consultarnos? Escribinos
+          </a>
+        </div>
+      ) : (
+        <a class="btn" href={quoteHref} target="_blank" rel="noopener noreferrer" data-reveal>
+          <Icon name="whatsapp" /> Cotizar mi envío
+        </a>
+      )}
     </div>
 
     <ul class="facts" role="list">
@@ -75,6 +94,30 @@ const facts = [
   }
   .ship-copy h2 em {
     color: var(--gold-700);
+  }
+  .ship-quote {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 30rem;
+  }
+  /* La sección ya es papel 2: el cotizador va en papel claro para despegarse del fondo. */
+  .ship-quote :global(.sq) {
+    background: var(--paper);
+  }
+  .ship-ask {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .ship-ask :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--gold-700);
+  }
+  .ship-ask:hover {
+    color: var(--ink);
   }
   .facts {
     display: grid;

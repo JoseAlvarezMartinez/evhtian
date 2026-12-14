@@ -4,15 +4,15 @@
  * Sin dependencias. Todo el texto se inserta con textContent (sin innerHTML con datos).
  */
 import { site, formatARS, whatsappHref, installments, installmentsFor, installmentValue } from '../config/site';
-import { models, colors, sizes, skuFor, type ColorId, type ModelId, type SizeId } from '../data/catalog';
+import { models, colors, sizes, skuFor, stockFor, stockLabel, type ColorId, type ModelId, type SizeId } from '../data/catalog';
 import { track, trackCustom, captureAttribution, attributionParams, newRef } from './tracking';
+import { setupShipQuotes, type ShipQuotes } from './shipping-quote';
+import { loadCart, storeCart, MAX_QTY, type Item } from './cart-store';
 
 captureAttribution();
 
-type Item = { model: ModelId; color: ColorId; size: SizeId; qty: number };
-
-const KEY = 'evhtian-cart-v1';
-const MAX_QTY = 50;
+/** ¿Está activo el cobro con Mercado Pago? (etiqueta meta de Base.astro) Con él, el stock se lee en vivo. */
+const payOnline = Boolean(document.querySelector('meta[name="evhtian:pagos"]'));
 const COLOR_CLASSES = colors.map((c) => `c-${c.id}`);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -32,41 +32,24 @@ function setColorClass(el: Element, color: string) {
 /* --------------------------------------------------------------------------
    Estado del carrito
    -------------------------------------------------------------------------- */
-function isItem(x: unknown): x is Item {
-  if (!x || typeof x !== 'object') return false;
-  const o = x as Record<string, unknown>;
-  return (
-    colors.some((c) => c.id === o.color) &&
-    // El talle tiene que ser uno de los que vende ese modelo (el Terra no viene en XS).
-    models.some((m) => m.id === o.model && m.sizes.includes(o.size as SizeId)) &&
-    Number.isInteger(o.qty) &&
-    (o.qty as number) > 0
-  );
-}
+const save = () => storeCart(cart);
 
-function load(): Item[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const data: unknown = JSON.parse(raw);
-    if (!Array.isArray(data)) return [];
-    return data.filter(isItem).map((i) => ({ ...i, qty: Math.min(i.qty, MAX_QTY) }));
-  } catch {
-    return [];
-  }
-}
-
-function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cart));
-  } catch {
-    /* almacenamiento no disponible: el carrito vive solo en esta pestaña */
-  }
-}
-
-let cart: Item[] = load();
+let cart: Item[] = loadCart();
+/** Formularios de compra de la página: se actualizan cuando cambia el pedido (stock disponible). */
+const buyForms: (() => void)[] = [];
+/** Cotizador de envío del pedido (Andreani): se crea al final, cuando la página ya está lista. */
+let shipQuotes: ShipQuotes | undefined;
 
 const sameItem = (a: Item, b: Omit<Item, 'qty'>) => a.model === b.model && a.color === b.color && a.size === b.size;
+
+/* Stock: cada modelo tiene una cantidad por color (todos los talles juntos). La página trae la de
+   src/data/catalog.ts y, con Mercado Pago activo, se reemplaza por la de /api/stock/ (descuenta lo vendido online). */
+let liveStock: Record<string, number> | null = null;
+const stockOf = (model: ModelId, color: ColorId) => liveStock?.[skuFor(model, color)] ?? stockFor(model, color);
+const inCart = (model: ModelId, color: ColorId) =>
+  cart.reduce((s, i) => s + (i.model === model && i.color === color ? i.qty : 0), 0);
+/** Cuántos más de ese modelo y color se pueden sumar al pedido. */
+const available = (model: ModelId, color: ColorId) => Math.max(0, Math.min(stockOf(model, color), MAX_QTY) - inCart(model, color));
 
 function totals() {
   const qty = cart.reduce((s, i) => s + i.qty, 0);
@@ -74,9 +57,11 @@ function totals() {
 }
 
 function addItem(item: Item) {
+  const qty = Math.min(item.qty, available(item.model, item.color));
+  if (qty <= 0) return;
   const found = cart.find((i) => sameItem(i, item));
-  if (found) found.qty = Math.min(found.qty + item.qty, MAX_QTY);
-  else cart.push({ ...item, qty: Math.min(item.qty, MAX_QTY) });
+  if (found) found.qty += qty;
+  else cart.push({ ...item, qty });
   save();
   renderCart();
   bumpBadge();
@@ -86,7 +71,7 @@ function setQty(index: number, qty: number) {
   const item = cart[index];
   if (!item) return;
   if (qty <= 0) cart.splice(index, 1);
-  else item.qty = Math.min(qty, MAX_QTY);
+  else item.qty = Math.min(qty, item.qty + available(item.model, item.color));
   save();
   renderCart();
 }
@@ -146,8 +131,27 @@ function thumb(item: Item) {
   return wrap;
 }
 
+const setText = (sel: string, value: string) => {
+  const node = $(sel);
+  if (node) node.textContent = value;
+};
+
+/** Total del pedido, con el envío elegido si ya se cotizó (Andreani a domicilio o a sucursal). */
+function renderTotals() {
+  const { qty, total } = totals();
+  const ship = shipQuotes?.choice(qty);
+  const shipRow = $('[data-ship-row]');
+  if (shipRow) shipRow.hidden = !ship;
+  if (ship) {
+    setText('[data-ship-label]', `Envío (${ship.label})`);
+    setText('[data-ship-cost]', formatARS(ship.price));
+  }
+  setText('[data-total-label]', ship ? 'Total con envío' : 'Total');
+  setText('[data-total]', formatARS(total + (ship?.price ?? 0)));
+}
+
 function renderCart() {
-  const { qty, total, saving } = totals();
+  const { qty, saving } = totals();
 
   // Badge del header
   $$('[data-cart-count]').forEach((badge) => {
@@ -180,7 +184,7 @@ function renderCart() {
         const val = el('span', 'qty-value tnum', String(item.qty));
         const inc = el('button');
         inc.type = 'button';
-        inc.disabled = item.qty >= MAX_QTY;
+        inc.disabled = available(item.model, item.color) <= 0;
         inc.setAttribute('aria-label', `Sumar uno: Ambo ${modelName(item.model)} ${colorName(item.color)} talle ${item.size}`);
         inc.append(iconSvg('plus'));
         inc.addEventListener('click', () => setQty(index, item.qty + 1));
@@ -198,18 +202,18 @@ function renderCart() {
     );
   }
 
-  const set = (sel: string, value: string) => {
-    const node = $(sel);
-    if (node) node.textContent = value;
-  };
-  set('[data-total]', formatARS(total));
+  renderTotals();
   // Cuotas sin interés con débito (GOcuotas), calculadas sobre el total del pedido.
-  set('[data-cuotas-note]', `${installmentsFor(qty)} con tu tarjeta de débito, a través de ${installments.provider}.`);
-  set('[data-saving]', formatARS(saving));
+  setText('[data-cuotas-note]', `${installmentsFor(qty)} con tu tarjeta de débito, a través de ${installments.provider}.`);
+  setText('[data-saving]', formatARS(saving));
   const savingRow = $('[data-saving-row]');
   if (savingRow) savingRow.hidden = saving <= 0;
+  // Si ya había un envío cotizado, se vuelve a cotizar con la nueva cantidad.
+  shipQuotes?.cartChanged(qty);
 
   dialog?.classList.toggle('has-items', qty > 0);
+  // Lo que está en el pedido descuenta del stock que muestra cada ficha.
+  buyForms.forEach((refresh) => refresh());
 }
 
 function bumpBadge() {
@@ -223,6 +227,7 @@ function bumpBadge() {
 function openCart() {
   if (!dialog || dialog.open) return;
   dialog.showModal();
+  shipQuotes?.cartOpened(totals().qty);
 }
 function closeCart() {
   dialog?.close();
@@ -277,17 +282,38 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
   const hint = $('[data-size-hint]', form);
   const addBtn = $<HTMLButtonElement>('[data-add-btn]', form);
 
+  const stockText = $('[data-stock-text]', form);
+  const stockLine = $('[data-stock]', form);
+  const current = () => ({
+    model: (selectedValue(form, 'data-model-input') ?? form.dataset.model) as ModelId,
+    color: selectedValue(form, 'data-color-input') as ColorId | undefined,
+  });
+
+  /* Stock del color elegido: leyenda, tope de cantidad y botón de agregar. */
   const renderQty = () => {
+    const { model, color } = current();
+    const left = color ? available(model, color) : MAX_QTY;
+    const total = color ? stockOf(model, color) : 0;
+    qty = Math.max(1, Math.min(qty, left));
     if (qtyValue) qtyValue.textContent = String(qty);
     if (dec) dec.disabled = qty <= 1;
-    if (inc) inc.disabled = qty >= MAX_QTY;
+    if (inc) inc.disabled = qty >= left;
+    if (addBtn) addBtn.disabled = left <= 0;
+    if (color && stockText && stockLine) {
+      stockText.textContent =
+        total > 0 && left <= 0
+          ? `Ya sumaste a tu pedido ${total === 1 ? 'el último disponible' : `los ${total} disponibles`} en ${colorName(color)}`
+          : stockLabel(total, colorName(color));
+      stockLine.classList.toggle('is-out', left <= 0);
+    }
   };
+  buyForms.push(renderQty);
   dec?.addEventListener('click', () => {
     qty = Math.max(1, qty - 1);
     renderQty();
   });
   inc?.addEventListener('click', () => {
-    qty = Math.min(MAX_QTY, qty + 1);
+    qty += 1;
     renderQty();
   });
 
@@ -295,6 +321,7 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
     const t = e.target as HTMLInputElement;
     if (t.matches('[data-size-input]') && hint) hint.textContent = '';
     syncForm(form);
+    renderQty();
     // Eligió color o talle: intención media (sirve para públicos de MOFU/BOFU).
     if (t.matches('[data-color-input], [data-size-input]')) {
       const model = (selectedValue(form, 'data-model-input') ?? form.dataset.model) as ModelId;
@@ -326,7 +353,8 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
       $<HTMLInputElement>('[data-size-input]', form)?.focus();
       return;
     }
-    if (!color) return;
+    if (!color || available(model, color) <= 0) return;
+    qty = Math.min(qty, available(model, color));
     addItem({ model, color, size, qty });
     track('AddToCart', {
       content_ids: [skuFor(model, color)],
@@ -349,6 +377,7 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
   });
 
   syncForm(form);
+  renderQty();
 });
 
 /* --------------------------------------------------------------------------
@@ -406,15 +435,6 @@ document.addEventListener('click', (e) => {
   if (viewer.matches('[data-hero]')) stopHeroCycle();
 });
 
-/* Franjas de color del inicio: muestran los dos modelos en ese color */
-$$('[data-pick-color]').forEach((btn) =>
-  btn.addEventListener('click', () => {
-    const color = btn.getAttribute('data-pick-color') as ColorId;
-    $$('[data-card]').forEach((card) => setViewer(card, { color }));
-    $('#coleccion')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-  }),
-);
-
 /* Página de modelo: ?color=bordo&talle=S preselecciona */
 (() => {
   const page = $('[data-product-page]');
@@ -432,6 +452,7 @@ $$('[data-pick-color]').forEach((btn) =>
     if (input) input.checked = true;
   }
   syncForm(form);
+  buyForms.forEach((refresh) => refresh());
   const model = form.dataset.model as ModelId;
   const shown = (selectedValue(form, 'data-color-input') ?? page?.getAttribute('data-color')) as ColorId;
   track('ViewContent', {
@@ -462,6 +483,7 @@ checkout?.addEventListener('submit', (e) => {
   const pago = clean(data.get('pago'));
   const enCuotas = checkout.querySelector<HTMLInputElement>('input[data-pay="gocuotas"]')?.checked;
   const { qty, total } = totals();
+  const ship = shipQuotes?.choice(qty);
   const ref = newRef();
 
   const lines: (string | null)[] = [
@@ -470,13 +492,15 @@ checkout?.addEventListener('submit', (e) => {
     ...cart.map((i) => `• ${i.qty} × Ambo ${modelName(i.model)} · ${colorName(i.color)} · Talle ${i.size}`),
     '',
     `Ambos: ${qty}`,
-    `Total: ${formatARS(total)} (sin envío)`,
+    ship ? `Subtotal: ${formatARS(total)}` : `Total: ${formatARS(total)} (sin envío)`,
+    ship ? `Envío ${ship.label} (CP ${ship.cp}): ${formatARS(ship.price)}` : null,
+    ship ? `Total con envío: ${formatARS(total + ship.price)}` : null,
     pago ? `Forma de pago: ${pago}` : null,
     enCuotas ? `Valor de cada cuota: ${installmentValue(qty)}` : null,
     nombre ? `Nombre: ${nombre}` : null,
     localidad ? `Localidad: ${localidad}` : null,
     '',
-    '¿Me confirman disponibilidad y el costo del envío? ¡Gracias!',
+    ship ? '¿Me confirman el pedido? ¡Gracias!' : '¿Me confirman el costo del envío? ¡Gracias!',
     '',
     `Código de pedido: ${ref}`,
     '(Pedido sujeto a verificación de precios y disponibilidad)',
@@ -606,5 +630,87 @@ $$('[data-menu-link]').forEach((a) =>
   const io = new IntersectionObserver(([entry]) => (entry?.isIntersecting ? start() : window.clearInterval(timer)));
   window.setTimeout(() => io.observe(hero), 2400);
 })();
+
+/* --------------------------------------------------------------------------
+   Stock en vivo y pago online (con Mercado Pago activo)
+   -------------------------------------------------------------------------- */
+/** Aplica el stock de /api/stock/ (o el que devolvió /api/pago/): fichas, tarjetas, muestras de color y carrito. */
+function applyStock(map: Record<string, number>) {
+  if (!map || typeof map !== 'object') return;
+  liveStock = Object.fromEntries(Object.entries(map).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)));
+
+  // Si se vendió algo que estaba en el pedido, se ajusta la cantidad y se avisa en el carrito.
+  const gone: string[] = [];
+  for (const m of models) {
+    for (const c of colors) {
+      let extra = inCart(m.id, c.id) - Math.max(0, stockOf(m.id, c.id));
+      if (extra <= 0) continue;
+      gone.push(`Ambo ${m.name} ${colorName(c.id)}`);
+      for (let i = cart.length - 1; i >= 0 && extra > 0; i--) {
+        const it = cart[i]!;
+        if (it.model !== m.id || it.color !== c.id) continue;
+        const take = Math.min(it.qty, extra);
+        it.qty -= take;
+        extra -= take;
+      }
+    }
+  }
+  if (gone.length) {
+    cart = cart.filter((i) => i.qty > 0);
+    save();
+    const notice = $('[data-cart-notice]');
+    if (notice) {
+      notice.textContent = `Actualizamos tu pedido: se vendió lo que quedaba de ${gone.join(', ')}.`;
+      notice.hidden = false;
+    }
+  }
+
+  $$('[data-card-stock]').forEach((line) => {
+    const model = line.dataset.cardStock as ModelId;
+    const n = colors.filter((c) => stockOf(model, c.id) > 0).length;
+    const text = $('[data-card-stock-text]', line);
+    if (text) text.textContent = n === 0 ? 'Sin stock por ahora' : n === colors.length ? `En stock en los ${n} colores` : `En stock en ${n} de ${colors.length} colores`;
+    line.classList.toggle('is-out', n === 0);
+  });
+  $$<HTMLInputElement>('form[data-buy] input[data-color-input]').forEach((input) => {
+    const form = input.closest<HTMLFormElement>('form[data-buy]')!;
+    const model = (selectedValue(form, 'data-model-input') ?? form.dataset.model) as ModelId;
+    const name = colorName(input.value as ColorId);
+    const out = stockOf(model, input.value as ColorId) <= 0;
+    input.setAttribute('aria-label', out ? `${name}, sin stock` : name);
+    const swatch = input.closest('.swatch');
+    swatch?.classList.toggle('is-out', out);
+    swatch?.setAttribute('title', out ? `${name} (sin stock)` : name);
+  });
+  renderCart();
+}
+
+if (payOnline) {
+  fetch('/api/stock/')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: { stock?: Record<string, number>; live?: boolean } | null) => d?.live && d.stock && applyStock(d.stock))
+    .catch(() => {});
+  window.addEventListener('evhtian:stock', (e) => applyStock((e as CustomEvent<Record<string, number>>).detail));
+  // «Continuar al pago»: /pagar/ abre con el envío que eligió en el carrito.
+  $$('[data-pay-now]').forEach((a) =>
+    a.addEventListener('click', () => {
+      const method = $<HTMLInputElement>('[data-cart] [data-ship-options] input:checked')?.value;
+      try {
+        if (method) sessionStorage.setItem('evhtian-envio-v1', method);
+      } catch {
+        /* sin almacenamiento */
+      }
+    }),
+  );
+}
+// Pedido pagado (página /pedido/): el carrito queda vacío.
+window.addEventListener('evhtian:cart-clear', () => {
+  cart = [];
+  save();
+  renderCart();
+});
+
+// Cotizadores de envío de la página (ficha, sección de envíos y pedido). Solo existen si la cuenta de Andreani está cargada.
+shipQuotes = setupShipQuotes(() => totals().qty, renderTotals);
 
 renderCart();

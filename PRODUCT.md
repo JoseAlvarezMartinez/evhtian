@@ -16,7 +16,7 @@ Mujeres profesionales de la salud en Argentina (médicas, residentes, enfermeras
 
 ## Product Purpose
 
-Tienda online de Evhtian: vender ambos médicos de mujer y llevar a la visitante a iniciar el pedido. Éxito = pedido enviado por WhatsApp con modelo, color, talle y cantidad ya definidos.
+Tienda online de Evhtian: vender ambos médicos de mujer y llevar a la visitante a iniciar el pedido. Éxito = compra pagada en la web con Mercado Pago, o pedido enviado por WhatsApp con modelo, color, talle y cantidad ya definidos.
 
 ## Positioning
 
@@ -34,11 +34,13 @@ Ambo médico pensado como prenda de diseño, exclusivamente para mujer, con iden
 - Medios de pago (actualizado 2026-12-07): transferencia bancaria y Mercado Pago. Efectivo al recibir solo para entregas en la zona de Tigre, Buenos Aires. Cuotas: 3 cuotas **sin interés** con tarjeta de débito a través de GOcuotas (pedido de la dueña, 2026-12-07). El total en cuotas es igual al de contado: a $98.700, cada cuota es de $32.900. El sitio la calcula a partir del precio.
 - Promo grupal: 30% off comprando junto con compañeras/os. **Asumido (sin confirmar):** se activa desde 4 ambos, lectura literal de "más de 3 prendas". Debe ser un único valor configurable.
 - Contacto: WhatsApp (+54 9 11 6043-3866) para consultas y pedidos. Instagram @evhtian.medicalwear enlazado en header, menú móvil, footer y JSON-LD `sameAs` (pedido de la dueña, 2026-12-03).
-- Pedido: sin backend; el carrito arma el mensaje de pedido y lo abre en WhatsApp (decisión de implementación delegada).
+- Pedido (actualizado 2026-12-14): la dueña pidió sacar la fricción manual del cierre por WhatsApp y aprobó integrar Mercado Pago Checkout Pro. Con Mercado Pago elegido, el carrito lleva a `/pagar/` (datos, envío Andreani, pago; la entrega en mano en Tigre se ofrece ahí recién cuando la dueña defina su costo, porque sacó el envío gratis en Tigre el 2026-11-26) y la clienta paga sin hablar con nadie; el stock se descuenta solo con cada venta web y la dueña ve los pedidos en `/pedidos/`. Transferencia, efectivo en Tigre y GOcuotas siguen cerrando por WhatsApp con el mensaje armado. Se activa cuando la dueña carga el Access Token en Vercel; sin él, todo cierra por WhatsApp como antes.
+- Stock (dato de la dueña, 2026-12-14): 3 ambos de cada color en cada modelo, Essential y Terra. **Asumido:** son 3 por modelo y color sumando todos los talles, no 3 por talle. Se muestra en la ficha, las tarjetas y las preguntas frecuentes para que nadie tenga que preguntar por disponibilidad; se actualiza a mano en `catalog.ts`.
+- Envío: cotizador por código postal con la API oficial de Andreani (pedido de la dueña, 2026-12-14), en la ficha, la sección de envíos y el pedido. Solo aparece cuando están cargados el número de cliente y de contrato de la cuenta Andreani de la tienda; mientras tanto, el envío se cotiza por WhatsApp.
 
 ## Capabilities and Constraints
 
-- Sin checkout con pasarela ni base de datos: el cierre de venta ocurre por WhatsApp.
+- Sin base de datos: los pedidos web viven en la cuenta de Mercado Pago (datos del pedido en el cobro). Las ventas por WhatsApp no descuentan stock solas: hay que recontar y actualizar `stock` y `stockCountedAt`.
 - El probador virtual con foto se probó y el usuario lo descartó (2026-11-18): no volver a proponerlo sin que lo pida. Los recortes generados quedaron en `brand/generadas/probador/`.
 - No se pide la altura ni datos corporales en un formulario (el usuario lo quitó). La consulta de talle va por WhatsApp; la tabla de medidas aparece sola si se cargan medidas.
 - Zona de envío: **no definida**; no afirmar cobertura nacional hasta confirmarlo.
