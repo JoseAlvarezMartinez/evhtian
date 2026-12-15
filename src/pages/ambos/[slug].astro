@@ -13,7 +13,7 @@ import { quoteEnabled } from '../../lib/andreani';
 import { colors, models, sizeChartFor, sizeRange, type ColorId, type Model } from '../../data/catalog';
 import Lightbox from '../../components/Lightbox.astro';
 import { detailPhotos, hasAllPhotos, hasColorDetails } from '../../data/photos';
-import { site, formatARS, whatsappHref, saleOff, saleSaving, installments, installmentsFor } from '../../config/site';
+import { site, formatARS, whatsappHref, saleOffOf, savingOf, priceOf, listPriceOf, installments, installmentsFor } from '../../config/site';
 import { tigre, returnsPolicy } from '../../config/shipping';
 import { photoFor } from '../../data/photos';
 import { breadcrumbNode, productGroupNode, shareImage, skuFor } from '../../lib/seo';
@@ -27,6 +27,7 @@ interface Props {
 }
 const { model } = Astro.props;
 const { sale } = site;
+const price = priceOf(model.id);
 const defaults: Record<string, ColorId> = { essential: 'bordo', terra: 'marino' };
 const color = defaults[model.id];
 const other = models.find((m) => m.id !== model.id)!;
@@ -42,7 +43,7 @@ const origin = Astro.site!;
 const pageUrl = new URL(`/ambos/${model.id}/`, origin);
 const colorName = colors.find((c) => c.id === color)!.name;
 const title = `Ambo ${model.name} para mujer en bengalina elastizada | ${site.name}`;
-const description = `Ambo ${model.name} para mujer en bengalina: ${model.summary}. 5 colores, talles ${sizeRange(model.id)}, a ${formatARS(site.price)}. Envíos a todo el país.`;
+const description = `Ambo ${model.name} para mujer en bengalina: ${model.summary}. 5 colores, talles ${sizeRange(model.id)}, a ${formatARS(price)}. Envíos a todo el país.`;
 const cover = photoFor(model.id, color);
 const image = cover && { ...(await shareImage(cover, origin)), alt: `Ambo ${model.name} para mujer en ${colorName.toLowerCase()}, chaqueta y pantalón` };
 const schema = [
@@ -58,7 +59,7 @@ const schema = [
   description={description}
   image={image}
   ogType="product"
-  product={{ sku: skuFor(model.id, color), group: model.id, price: site.price, color: colorName }}
+  product={{ sku: skuFor(model.id, color), group: model.id, price, listPrice: listPriceOf(model.id), color: colorName }}
   schema={schema}
 >
   <div class="wrap crumbs">
@@ -109,13 +110,13 @@ const schema = [
       <h1 id="pdp-title">Ambo {model.name}</h1>
       <p class="pdp-tagline">{model.tagline}</p>
       <p class="pdp-price tnum">
-        {sale && <s class="pdp-list was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s>}
-        <span class="pdp-amount"><span class="sr-only">{sale ? 'Ahora: ' : 'Precio: '}</span>{formatARS(site.price)}</span>
-        {sale && <span class="sale-badge pdp-off">{saleOff}% OFF</span>}
-        <span class="pdp-sub">Chaqueta + pantalón{sale && <> · <span class="saving">ahorrás {formatARS(saleSaving)}</span></>}</span>
+        {sale && <s class="pdp-list was"><span class="sr-only">Antes: </span>{formatARS(listPriceOf(model.id))}</s>}
+        <span class="pdp-amount"><span class="sr-only">{sale ? 'Ahora: ' : 'Precio: '}</span>{formatARS(price)}</span>
+        {sale && <span class="sale-badge pdp-off">{saleOffOf(model.id)}% OFF</span>}
+        <span class="pdp-sub">Chaqueta + pantalón{sale && <> · <span class="saving">ahorrás {formatARS(savingOf(model.id))}</span></>}</span>
         <span class="pdp-cuotas">
           <Icon name="card" />
-          <span>O en <strong>{installmentsFor()}</strong> con tu tarjeta de débito, vía {installments.provider}.</span>
+          <span>O en <strong>{installmentsFor(price)}</strong> con tu tarjeta de débito, vía {installments.provider}.</span>
         </span>
         {sale && <span class="pdp-sale"><strong>{sale.name}:</strong> este precio es solo hasta el {sale.until}.</span>}
       </p>

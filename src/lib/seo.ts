@@ -5,9 +5,9 @@
  */
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { site, instagramHref, homeDescription } from '../config/site';
+import { site, instagramHref, homeDescription, priceOf, listPriceOf } from '../config/site';
 import { returnsPolicy } from '../config/shipping';
-import { colors, fabric, skuFor, stockFor, type Model, type ColorId } from '../data/catalog';
+import { colors, fabric, skuFor, stockFor, type Model, type ModelId, type ColorId } from '../data/catalog';
 import { photoFor } from '../data/photos';
 import { faqs } from '../data/faq';
 
@@ -81,18 +81,18 @@ function returnPolicyNode(origin: URL): Node {
 }
 
 /** Oferta de una variante: precio vigente y, si hay promo, precio de lista tachado y vencimiento. */
-function offer(url: string, origin: URL, inStock = true): Node {
+function offer(model: ModelId, url: string, origin: URL, inStock = true): Node {
   return {
     '@type': 'Offer',
     url,
-    price: site.price,
+    price: priceOf(model),
     priceCurrency: 'ARS',
     ...(site.sale && {
       priceValidUntil: site.sale.endsOn,
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
         priceType: 'https://schema.org/StrikethroughPrice',
-        price: site.listPrice,
+        price: listPriceOf(model),
         priceCurrency: 'ARS',
       },
     }),
@@ -121,7 +121,7 @@ export async function productGroupNode(model: Model, pageUrl: URL, origin: URL, 
         color: c.name,
         url,
         ...(img && { image: (await shareImage(img, origin)).url }),
-        offers: offer(url, origin, stockFor(model.id, c.id) > 0),
+        offers: offer(model.id, url, origin, stockFor(model.id, c.id) > 0),
       };
     }),
   );

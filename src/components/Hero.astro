@@ -2,7 +2,7 @@
 import ProductVisual from './ProductVisual.astro';
 import BrandMark from './BrandMark.astro';
 import Icon from './Icon.astro';
-import { site, formatARS, saleOff, saleSaving, installments, installmentsFor } from '../config/site';
+import { site, formatARS, saleOff, saleOffOf, minSaving, fromPrice, fromListPrice, priceOf, listPriceOf, installments, installmentsFor } from '../config/site';
 import { colors, models } from '../data/catalog';
 
 const { sale } = site;
@@ -25,15 +25,16 @@ const { sale } = site;
       <div class="hero-price tnum">
         {sale && <p class="hp-top"><span class="sale-badge hp-off">{saleOff}% OFF</span> {sale.name} · hasta el {sale.until}</p>}
         <p class="hp-line">
-          {sale && <s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s>}
-          <strong><span class="sr-only">{sale ? 'Ahora: ' : 'Precio: '}</span>{formatARS(site.price)}</strong>
+          <span class="hp-from">Desde</span>
+          {sale && <s class="was"><span class="sr-only">Antes: </span>{formatARS(fromListPrice)}</s>}
+          <strong>{sale && <span class="sr-only">Ahora: </span>}{formatARS(fromPrice)}</strong>
         </p>
         <p class="hp-note">
           {sale
-            ? <><span class="saving">Ahorrás {formatARS(saleSaving)}</span> en el conjunto completo, chaqueta y pantalón.</>
+            ? <><span class="saving">Ahorrás desde {formatARS(minSaving)}</span> en el conjunto completo, chaqueta y pantalón.</>
             : 'El conjunto completo: chaqueta y pantalón.'}
         </p>
-        <p class="hp-note">O en <strong class="hp-cuotas">{installmentsFor()}</strong> con débito, vía {installments.provider}.</p>
+        <p class="hp-note">O desde <strong class="hp-cuotas">{installmentsFor(fromPrice)}</strong> con débito, vía {installments.provider}.</p>
       </div>
       <div class="hero-ctas">
         <a class="btn" href="#coleccion">Elegir mi ambo <Icon name="arrow" /></a>
@@ -70,7 +71,7 @@ const { sale } = site;
             <button type="button" class:list={['dot', `c-${c.id}`]} data-set-color={c.id} aria-pressed={c.id === 'bordo' ? 'true' : 'false'} aria-label={c.name} title={c.name}><span></span></button>
           ))}
         </div>
-        <p class="quick-price tnum">{sale && <span class="qp-was"><s class="was">{formatARS(site.listPrice)}</s> <span class="sale-badge">−{saleOff}%</span></span>} <strong>{formatARS(site.price)}</strong> <span>chaqueta + pantalón</span></p>
+        <p class="quick-price tnum">{sale && <span class="qp-was"><s class="was" data-viewer-list-price>{formatARS(listPriceOf('essential'))}</s> <span class="sale-badge" data-viewer-off>−{saleOffOf('essential')}%</span></span>} <strong data-viewer-price>{formatARS(priceOf('essential'))}</strong> <span>chaqueta + pantalón</span></p>
         <a class="btn quick-cta" href="/ambos/essential/?color=bordo" data-viewer-link>Conocer el modelo <Icon name="arrow" /></a>
       </div>
     </div>
@@ -176,6 +177,13 @@ const { sale } = site;
     align-items: baseline;
     gap: 0 var(--s-4);
     margin-top: var(--s-3);
+  }
+  .hp-from {
+    align-self: center;
+    font-size: var(--step-0);
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-right: calc(var(--s-2) - var(--s-4));
   }
   .hp-line .was {
     font-size: var(--step-2);

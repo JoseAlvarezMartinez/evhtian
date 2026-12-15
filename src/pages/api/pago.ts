@@ -7,7 +7,7 @@
  * no cotiza ese destino), 502 «red» (Andreani o Mercado Pago no respondieron), 503 «sin-configurar».
  */
 import type { APIRoute } from 'astro';
-import { site } from '../../config/site';
+import { totalOf } from '../../config/site';
 import { tigre } from '../../config/shipping';
 import { skuFor } from '../../data/catalog';
 import { branchById, quote } from '../../lib/andreani';
@@ -71,7 +71,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const pref = await createPreference(
       toPreference(order, { origin: self.origin, shipCost, destination, ip, ua: request.headers.get('user-agent') ?? undefined }),
     );
-    return json(200, { url: pref.init_point, ref: order.ref, total: shipCost + count * site.price });
+    return json(200, { url: pref.init_point, ref: order.ref, total: shipCost + totalOf(order.items) });
   } catch {
     return json(502, { error: 'red' });
   }

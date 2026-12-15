@@ -14,6 +14,8 @@ export interface ProductMeta {
   /** ID del modelo: agrupa las variantes de color. */
   group: string;
   price: number;
+  /** Precio de lista del modelo: durante una promo va como precio original. */
+  listPrice: number;
   color: string;
 }
 
@@ -91,7 +93,7 @@ const jsonLd = noindex
           <>
             <meta property="product:sale_price:amount" content={String(product.price)} />
             <meta property="product:sale_price:currency" content="ARS" />
-            <meta property="product:original_price:amount" content={String(site.listPrice)} />
+            <meta property="product:original_price:amount" content={String(product.listPrice)} />
             <meta property="product:original_price:currency" content="ARS" />
             <meta property="product:sale_price_dates:end" content={site.sale.endsOn} />
           </>

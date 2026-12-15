@@ -1,13 +1,10 @@
 ---
+/**
+ * Carrito: los ambos elegidos, el subtotal y «Ir a pagar». El envío, el medio de pago y los datos se eligen en
+ * /pagar/ (src/pages/pagar.astro), para que el carrito quede simple.
+ */
 import Icon from './Icon.astro';
-import ShippingQuote from './ShippingQuote.astro';
-import { site, cashZone } from '../config/site';
-import { quoteEnabled } from '../lib/andreani';
-import { payEnabled } from '../lib/mercadopago';
-
-// Con el cobro online activo, Mercado Pago va primero y elegido: el botón lleva a /pagar/. Con los demás medios,
-// el pedido se sigue mandando por WhatsApp.
-const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 'mercadopago') - Number(a.id === 'mercadopago')) : site.payments;
+import { site } from '../config/site';
 ---
 <dialog class="cart" id="cart" aria-labelledby="cart-title" data-cart>
   <div class="cart-inner">
@@ -24,56 +21,15 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
         <p>Elegí modelo, color y talle: armás tu pedido en menos de un minuto.</p>
         <a class="btn" href="/#coleccion" data-cart-close>Elegir mi ambo</a>
       </div>
+    </div>
 
-    <form class="cart-foot" data-checkout novalidate>
+    <div class="cart-foot">
       <dl class="totals tnum">
         {site.sale && <div class="saving-row" data-saving-row hidden><dt>Ahorrás con {site.sale.phrase}</dt><dd data-saving>$0</dd></div>}
-        <div data-ship-row hidden><dt data-ship-label>Envío</dt><dd data-ship-cost></dd></div>
-        <div class="total"><dt data-total-label>Total</dt><dd data-total>$0</dd></div>
+        <div class="total"><dt>Subtotal</dt><dd data-total>$0</dd></div>
       </dl>
-      {quoteEnabled
-        ? <ShippingQuote uid="cart-ship" mode="pick" label="Calculá el envío de tu pedido" />
-        : <p class="ship-note">El envío te lo cotizamos por WhatsApp según tu localidad.</p>}
-
-      <fieldset class="pay">
-        <legend>¿Cómo querés pagar?</legend>
-        <div class="pay-opts">
-          {payments.map((p, i) => (
-            <label class="pay-opt">
-              <input type="radio" name="pago" value={p.id === 'efectivo' ? `${p.label} (${cashZone})` : p.label} checked={i === 0} data-pay={p.id} />
-              <span><Icon name={p.icon} /> {p.short}</span>
-            </label>
-          ))}
-        </div>
-        {payEnabled && <p class="pay-note pay-note--mp">Pagás ahora, online: tarjeta de crédito o débito, dinero en Mercado Pago o efectivo en Rapipago y Pago Fácil.</p>}
-        <p class="pay-note pay-note--cash">El pago en efectivo es solo para entregas en la zona de {cashZone}.</p>
-        <p class="pay-note pay-note--cuotas" data-cuotas-note aria-live="polite"></p>
-      </fieldset>
-
-      <div class="fields">
-        <label>
-          <span>Tu nombre <em>(opcional)</em></span>
-          <input type="text" name="nombre" autocomplete="name" maxlength="60" />
-        </label>
-        <label>
-          <span>Localidad <em>(para el envío)</em></span>
-          <input type="text" name="localidad" autocomplete="address-level2" maxlength="60" />
-        </label>
-      </div>
-
-      <div class="send-bar">
-        {payEnabled && (
-          <a class="btn btn--gold btn--block send send--pay" href="/pagar/" data-pay-now>
-            Continuar al pago <Icon name="arrow" />
-          </a>
-          <p class="fine fine--pay">Completás tus datos de envío y pagás con Mercado Pago.</p>
-        )}
-        <button class="btn btn--gold btn--block send send--wa" type="submit" data-send>
-          <Icon name="whatsapp" /> Enviar pedido por WhatsApp
-        </button>
-        <p class="fine fine--wa">Te respondemos personalmente para confirmar el pago y {quoteEnabled ? 'el envío' : 'el costo del envío'}.</p>
-      </div>
-    </form>
+      <a class="btn btn--gold btn--block go-pay" href="/pagar/" data-go-pay>Ir a pagar <Icon name="arrow" /></a>
+      <p class="fine">El envío y el medio de pago los elegís en el siguiente paso.</p>
     </div>
   </div>
 </dialog>
@@ -129,7 +85,7 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
   }
   .cart-inner {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     height: 100%;
   }
   .cart-head {
@@ -169,7 +125,7 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
 
   .cart-body {
     overflow-y: auto;
-    padding: var(--s-2) var(--s-5) 0;
+    padding: var(--s-2) var(--s-5) var(--s-4);
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
@@ -199,18 +155,13 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
 
   .cart-foot {
     display: grid;
-    gap: var(--s-4);
-    padding-top: var(--s-5);
-  }
-  .send-bar {
-    position: sticky;
-    bottom: 0;
-    display: grid;
-    gap: var(--s-2);
-    margin-inline: calc(-1 * var(--s-5));
+    gap: var(--s-3);
     padding: var(--s-4) var(--s-5) max(var(--s-5), env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgb(251 250 247 / 0.85), var(--paper) 30%);
     border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .go-pay {
+    min-height: 3.5rem;
   }
   .totals {
     display: grid;
@@ -226,17 +177,14 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
     color: var(--sale);
     font-weight: 600;
   }
-  .ship-note {
-    margin-top: calc(-1 * var(--s-2));
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-  }
   .totals .total {
+    color: var(--ink);
+    align-items: baseline;
+  }
+  .totals .saving-row:not([hidden]) + .total {
     margin-top: var(--s-1);
     padding-top: var(--s-2);
     border-top: 1px solid var(--line);
-    color: var(--ink);
-    align-items: baseline;
   }
   .totals .total dt {
     font-size: var(--step-0);
@@ -247,121 +195,6 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
     font-weight: 600;
     font-size: var(--step-3);
     line-height: 1;
-  }
-  .pay-note {
-    display: none;
-    margin-top: var(--s-2);
-    font-size: 0.8125rem;
-    color: var(--gold-700);
-  }
-  .pay:has(input[data-pay='mercadopago']:checked) .pay-note--mp,
-  .pay:has(input[data-pay='efectivo']:checked) .pay-note--cash,
-  .pay:has(input[data-pay='gocuotas']:checked) .pay-note--cuotas {
-    display: block;
-  }
-  .pay {
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-  .pay legend {
-    margin-bottom: var(--s-2);
-    font-size: var(--step--1);
-    font-weight: 500;
-  }
-  .pay-opts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--s-2);
-  }
-  .pay-opt {
-    position: relative;
-  }
-  .pay-opt input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    margin: 0;
-    cursor: pointer;
-  }
-  .pay-opt span {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.7rem;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    font-size: 0.8125rem;
-    line-height: 1.2;
-    pointer-events: none;
-    transition:
-      border-color var(--dur-2) var(--ease-out),
-      background-color var(--dur-2) var(--ease-out);
-  }
-  .pay-opt span :global(svg) {
-    width: 1.1rem;
-    height: 1.1rem;
-    flex: none;
-    color: var(--gold-700);
-  }
-  .pay-opt input:checked + span {
-    border-color: var(--ink);
-    background: var(--paper-2);
-    box-shadow: inset 0 0 0 1px var(--ink);
-  }
-  .pay-opt input:focus-visible + span {
-    outline: 2px solid var(--gold-700);
-    outline-offset: 2px;
-  }
-  .fields {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--s-3);
-  }
-  .fields label {
-    display: grid;
-    gap: var(--s-1);
-    font-size: 0.8125rem;
-    color: var(--ink-2);
-  }
-  .fields em {
-    font-style: normal;
-    color: var(--ink-3);
-  }
-  .fields input {
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    background: var(--paper);
-    font-size: 1rem;
-    transition: border-color var(--dur-2) var(--ease-out);
-  }
-  .fields input:hover {
-    border-color: var(--ink-3);
-  }
-  .fields input:focus-visible {
-    outline: none;
-    border-color: var(--ink);
-    box-shadow: 0 0 0 3px var(--gold-50);
-  }
-  .send {
-    min-height: 3.5rem;
-  }
-  /* Con Mercado Pago elegido: «Continuar al pago» y sin los campos del mensaje de WhatsApp. */
-  .send--pay,
-  .fine--pay {
-    display: none;
-  }
-  .cart-foot:has(input[data-pay='mercadopago']:checked) .send--pay {
-    display: inline-flex;
-  }
-  .cart-foot:has(input[data-pay='mercadopago']:checked) .fine--pay {
-    display: block;
-  }
-  .cart-foot:has(.send--pay):has(input[data-pay='mercadopago']:checked) :is(.send--wa, .fine--wa, .fields) {
-    display: none;
   }
   .cart-notice {
     margin-top: var(--s-3);
@@ -457,12 +290,5 @@ const payments = payEnabled ? [...site.payments].sort((a, b) => Number(b.id === 
     text-align: right;
     align-self: start;
     padding-top: 0.15rem;
-  }
-
-  @media (max-width: 420px) {
-    .pay-opts,
-    .fields {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>

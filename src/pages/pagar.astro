@@ -1,18 +1,32 @@
 ---
 /**
- * /pagar/: datos de la clienta y del envío, y el botón que la lleva a pagar a Mercado Pago (src/scripts/checkout.ts).
- * Solo funciona con Mercado Pago y Andreani cargados; si falta alguno, invita a mandar el pedido por WhatsApp.
+ * /pagar/: el paso siguiente al carrito. En tres pasos la clienta elige el envío (Andreani a domicilio o a sucursal,
+ * o en mano en Tigre), cómo paga y completa sus datos (src/scripts/checkout.ts).
+ * - Mercado Pago (con el cobro online activo): datos completos y el botón la lleva a pagar a Mercado Pago.
+ * - Transferencia, cuotas con débito o efectivo en Tigre: el botón abre WhatsApp con el pedido armado.
  */
 import Shop from '../layouts/Shop.astro';
 import Icon from '../components/Icon.astro';
-import { installments, cashZone } from '../config/site';
-import { provinces, postalCodeLookup, quoteMaxItems } from '../config/shipping';
+import { site, cashZone, installments } from '../config/site';
+import { provinces, postalCodeLookup } from '../config/shipping';
 import { payEnabled } from '../lib/mercadopago';
 import { quoteEnabled } from '../lib/andreani';
 
-const ready = payEnabled && quoteEnabled;
+/** El cobro online necesita Mercado Pago y la cotización de Andreani: sin alguno, todo se cierra por WhatsApp. */
+const payOnline = payEnabled && quoteEnabled;
+const details: Partial<Record<string, string>> = {
+  mercadopago: payOnline
+    ? 'Pagás ahora, online: tarjeta de crédito o débito, dinero en cuenta o efectivo en Rapipago y Pago Fácil.'
+    : 'Te mandamos el link de pago por WhatsApp.',
+  efectivo: `Pagás cuando recibís tu ambo. Solo para la entrega en mano en ${cashZone.split(',')[0]}.`,
+  gocuotas: `Con tu tarjeta de débito, a través de ${installments.provider}. Pagás lo mismo que de contado.`,
+};
+// Con el cobro online, Mercado Pago va primero (y elegido).
+const payments = (payOnline ? [...site.payments].sort((a, b) => Number(b.id === 'mercadopago') - Number(a.id === 'mercadopago')) : [...site.payments]).map(
+  (p) => ({ ...p, detail: details[p.id] ?? p.detail }),
+);
 ---
-<Shop title="Finalizá tu compra | Evhtian" description="Completá tus datos de envío y pagá tu pedido con Mercado Pago." noindex>
+<Shop title="Finalizá tu compra | Evhtian" description="Elegí el envío y cómo querés pagar tu pedido." noindex>
   <section class="checkout" data-checkout-page>
     <div class="wrap">
       <header class="co-head">
@@ -26,125 +40,158 @@ const ready = payEnabled && quoteEnabled;
         <a class="btn" href="/#coleccion">Elegir mi ambo</a>
       </div>
 
-      {!ready ? (
-        <div class="co-empty">
-          <p class="co-empty-title">El pago online no está disponible por ahora</p>
-          <p>Mandanos tu pedido por WhatsApp y te respondemos personalmente para coordinar el pago y el envío.</p>
-          <button class="btn" type="button" data-cart-open>Ver mi pedido</button>
+      <form class="co-grid" data-co-form data-mode={payOnline ? 'mp' : 'wa'} data-online={payOnline ? '' : undefined} data-quote={quoteEnabled ? '' : undefined} novalidate hidden>
+        <div class="co-main">
+          <fieldset class="co-step">
+            <legend><span class="co-num">1</span> Envío</legend>
+            {quoteEnabled ? (
+              <>
+                <div class="co-cp">
+                  <label data-field="cp">
+                    <span>Código postal</span>
+                    <input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="8" placeholder="Ej.: 1648" required data-co-cp />
+                    <small class="co-err">Escribí tu código postal para calcular el envío.</small>
+                  </label>
+                  <button class="btn btn--ghost" type="button" data-co-quote>Calcular</button>
+                </div>
+                <a class="co-link" href={postalCodeLookup} target="_blank" rel="noopener noreferrer">No sé mi código postal</a>
+                <p class="co-msg" data-co-ship-msg aria-live="polite"></p>
+                <div class="co-methods" data-co-methods data-field="metodo" role="radiogroup" aria-label="Cómo querés recibirlo" hidden></div>
+              </>
+            ) : (
+              <>
+                <p class="co-hint">El costo del envío te lo cotizamos por WhatsApp según tu localidad.</p>
+                <div class="co-fields">
+                  <label class="co-wide">
+                    <span>Localidad y provincia</span>
+                    <input name="localidad" autocomplete="address-level2" maxlength="60" placeholder="Ej.: Tigre, Buenos Aires" />
+                  </label>
+                </div>
+              </>
+            )}
+          </fieldset>
+
+          <fieldset class="co-step">
+            <legend><span class="co-num">2</span> ¿Cómo querés pagar?</legend>
+            <div class="co-methods co-pays" role="radiogroup" aria-label="Medio de pago">
+              {payments.map((p, i) => (
+                <label class="co-method" data-pay-opt={p.id} hidden={p.id === 'efectivo'}>
+                  <input type="radio" name="pago" value={p.id} checked={i === 0} />
+                  <span class="co-method-name"><Icon name={p.icon} /> {p.label}</span>
+                  <span class="co-method-detail" data-pay-detail={p.id}>{p.detail}</span>
+                </label>
+              ))}
+            </div>
+            <p class="co-msg co-pay-msg" data-co-pay-msg aria-live="polite"></p>
+          </fieldset>
+
+          <fieldset class="co-step">
+            <legend><span class="co-num">3</span> Tus datos</legend>
+            <div class="co-fields">
+              <label data-field="nombre">
+                <span>Nombre</span>
+                <input name="nombre" autocomplete="given-name" maxlength="40" />
+                <small class="co-err">Escribí tu nombre.</small>
+              </label>
+              <label data-field="apellido">
+                <span>Apellido</span>
+                <input name="apellido" autocomplete="family-name" maxlength="40" />
+                <small class="co-err">Escribí tu apellido.</small>
+              </label>
+              {payOnline && (
+                <>
+                  <label class="co-only-mp" data-field="dni">
+                    <span>DNI</span>
+                    <input name="dni" inputmode="numeric" autocomplete="off" maxlength="11" />
+                    <small class="co-err">El DNI tiene 7 u 8 números.</small>
+                  </label>
+                  <label class="co-only-mp" data-field="telefono">
+                    <span>Celular (WhatsApp)</span>
+                    <input name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="11 2345 6789" />
+                    <small class="co-err">Escribí tu celular con el código de área.</small>
+                  </label>
+                  <label class="co-wide co-only-mp" data-field="email">
+                    <span>Email</span>
+                    <input name="email" type="email" inputmode="email" autocomplete="email" maxlength="80" />
+                    <small class="co-err">Revisá el email: ahí te llega el comprobante de pago.</small>
+                  </label>
+                </>
+              )}
+            </div>
+            {payOnline && <p class="co-hint co-only-mp">Te escribimos por WhatsApp para pasarte el seguimiento de tu envío.</p>}
+            <p class="co-hint co-only-wa">Con esto armamos tu pedido. El resto lo coordinamos con vos por WhatsApp.</p>
+
+            {payOnline && (
+              <>
+                <div class="co-fields co-only-mp" data-co-address hidden>
+                  <p class="co-sub co-wide">Dirección de entrega</p>
+                  <label class="co-wide" data-field="calle">
+                    <span>Calle</span>
+                    <input name="calle" autocomplete="address-line1" maxlength="60" />
+                    <small class="co-err">Escribí la calle.</small>
+                  </label>
+                  <label data-field="numero">
+                    <span>Número</span>
+                    <input name="numero" inputmode="numeric" maxlength="10" />
+                    <small class="co-err">Escribí el número (o «S/N»).</small>
+                  </label>
+                  <label data-field="piso">
+                    <span>Piso y depto. <em>(opcional)</em></span>
+                    <input name="piso" autocomplete="address-line2" maxlength="20" />
+                  </label>
+                  <label data-field="localidad">
+                    <span>Localidad</span>
+                    <input name="localidad" autocomplete="address-level2" maxlength="50" />
+                    <small class="co-err">Escribí tu localidad.</small>
+                  </label>
+                  <label data-field="provincia">
+                    <span>Provincia</span>
+                    <select name="provincia" autocomplete="address-level1">
+                      <option value="">Elegí</option>
+                      {provinces.map((p) => <option value={p}>{p}</option>)}
+                    </select>
+                    <small class="co-err">Elegí tu provincia.</small>
+                  </label>
+                </div>
+
+                <div class="co-fields co-only-mp" data-co-branch hidden>
+                  <label class="co-wide" data-field="sucursal">
+                    <span>Sucursal Andreani donde lo retirás</span>
+                    <select name="sucursal" data-co-branches></select>
+                    <small class="co-err">Elegí la sucursal.</small>
+                  </label>
+                  <p class="co-hint co-wide" data-co-branch-info></p>
+                </div>
+              </>
+            )}
+          </fieldset>
         </div>
-      ) : (
-        <form class="co-grid" data-co-form novalidate hidden>
-          <div class="co-main">
-            <fieldset class="co-step">
-              <legend><span class="co-num">1</span> Tus datos</legend>
-              <div class="co-fields">
-                <label data-field="nombre">
-                  <span>Nombre</span>
-                  <input name="nombre" autocomplete="given-name" maxlength="40" required />
-                  <small class="co-err">Escribí tu nombre.</small>
-                </label>
-                <label data-field="apellido">
-                  <span>Apellido</span>
-                  <input name="apellido" autocomplete="family-name" maxlength="40" required />
-                  <small class="co-err">Escribí tu apellido.</small>
-                </label>
-                <label data-field="dni">
-                  <span>DNI</span>
-                  <input name="dni" inputmode="numeric" autocomplete="off" maxlength="11" required />
-                  <small class="co-err">El DNI tiene 7 u 8 números.</small>
-                </label>
-                <label data-field="telefono">
-                  <span>Celular (WhatsApp)</span>
-                  <input name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="11 2345 6789" required />
-                  <small class="co-err">Escribí tu celular con el código de área.</small>
-                </label>
-                <label class="co-wide" data-field="email">
-                  <span>Email</span>
-                  <input name="email" type="email" inputmode="email" autocomplete="email" maxlength="80" required />
-                  <small class="co-err">Revisá el email: ahí te llega el comprobante de pago.</small>
-                </label>
-              </div>
-              <p class="co-hint">Te escribimos por WhatsApp para pasarte el seguimiento de tu envío.</p>
-            </fieldset>
 
-            <fieldset class="co-step">
-              <legend><span class="co-num">2</span> Envío</legend>
-              <div class="co-cp">
-                <label data-field="cp">
-                  <span>Código postal</span>
-                  <input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="8" placeholder="Ej.: 1648" required data-co-cp />
-                  <small class="co-err">Escribí tu código postal para calcular el envío.</small>
-                </label>
-                <button class="btn btn--ghost" type="button" data-co-quote>Calcular</button>
-              </div>
-              <a class="co-link" href={postalCodeLookup} target="_blank" rel="noopener noreferrer">No sé mi código postal</a>
-              <p class="co-msg" data-co-ship-msg aria-live="polite"></p>
-
-              <div class="co-methods" data-co-methods data-field="metodo" role="radiogroup" aria-label="Cómo querés recibirlo" hidden></div>
-
-              <div class="co-fields" data-co-address hidden>
-                <label class="co-wide" data-field="calle">
-                  <span>Calle</span>
-                  <input name="calle" autocomplete="address-line1" maxlength="60" />
-                  <small class="co-err">Escribí la calle.</small>
-                </label>
-                <label data-field="numero">
-                  <span>Número</span>
-                  <input name="numero" inputmode="numeric" maxlength="10" />
-                  <small class="co-err">Escribí el número (o «S/N»).</small>
-                </label>
-                <label data-field="piso">
-                  <span>Piso y depto. <em>(opcional)</em></span>
-                  <input name="piso" autocomplete="address-line2" maxlength="20" />
-                </label>
-                <label data-field="localidad">
-                  <span>Localidad</span>
-                  <input name="localidad" autocomplete="address-level2" maxlength="50" />
-                  <small class="co-err">Escribí tu localidad.</small>
-                </label>
-                <label data-field="provincia">
-                  <span>Provincia</span>
-                  <select name="provincia" autocomplete="address-level1">
-                    <option value="">Elegí</option>
-                    {provinces.map((p) => <option value={p}>{p}</option>)}
-                  </select>
-                  <small class="co-err">Elegí tu provincia.</small>
-                </label>
-              </div>
-
-              <div class="co-fields" data-co-branch hidden>
-                <label class="co-wide" data-field="sucursal">
-                  <span>Sucursal Andreani donde lo retirás</span>
-                  <select name="sucursal" data-co-branches></select>
-                  <small class="co-err">Elegí la sucursal.</small>
-                </label>
-                <p class="co-hint co-wide" data-co-branch-info></p>
-              </div>
-            </fieldset>
-          </div>
-
-          <aside class="co-summary" aria-labelledby="co-summary-title">
-            <h2 id="co-summary-title">Tu pedido</h2>
-            <ul class="co-items" role="list" data-co-items></ul>
-            <button class="co-edit" type="button" data-cart-open>Modificar pedido</button>
-            <dl class="co-totals tnum">
-              <div><dt>Subtotal</dt><dd data-co-subtotal></dd></div>
-              <div><dt>Envío</dt><dd data-co-ship>Elegilo con tu código postal</dd></div>
-              <div class="co-total"><dt>Total</dt><dd data-co-total></dd></div>
-            </dl>
-            <p class="co-error" data-co-error role="alert" hidden></p>
-            <button class="btn btn--gold btn--block co-pay" type="submit" data-co-pay>Pagar con Mercado Pago</button>
-            <p class="co-secure">
+        <aside class="co-summary" aria-labelledby="co-summary-title">
+          <h2 id="co-summary-title">Tu pedido</h2>
+          <ul class="co-items" role="list" data-co-items></ul>
+          <button class="co-edit" type="button" data-cart-open>Modificar pedido</button>
+          <dl class="co-totals tnum">
+            <div><dt>Subtotal</dt><dd data-co-subtotal></dd></div>
+            <div><dt>Envío</dt><dd data-co-ship></dd></div>
+            <div class="co-total"><dt>Total</dt><dd data-co-total></dd></div>
+            <div class="co-cuotas" data-co-cuotas hidden><dt>{installments.count} cuotas sin interés de</dt><dd data-co-cuota></dd></div>
+          </dl>
+          <p class="co-error" data-co-error role="alert" hidden></p>
+          <p class="co-sent" data-co-sent role="status" hidden></p>
+          <button class="btn btn--gold btn--block co-pay" type="submit" data-co-pay>
+            <span class="co-only-mp" data-co-pay-label>Pagar con Mercado Pago</span>
+            <span class="co-only-wa"><Icon name="whatsapp" /> Enviar pedido por WhatsApp</span>
+          </button>
+          {payOnline && (
+            <p class="co-secure co-only-mp">
               <Icon name="shield" />
               <span>Pagás en Mercado Pago con tarjeta de crédito o débito, dinero en cuenta o efectivo en Rapipago y Pago Fácil. Los datos de tu tarjeta no pasan por nuestra web.</span>
             </p>
-            <div class="co-alt">
-              <p>¿Preferís transferencia, efectivo en {cashZone.split(',')[0]} o {installments.count} cuotas sin interés con débito? ¿Más de {quoteMaxItems} ambos?</p>
-              <button class="co-alt-btn" type="button" data-cart-open data-co-whatsapp><Icon name="whatsapp" /> Hacé tu pedido por WhatsApp</button>
-            </div>
-          </aside>
-        </form>
-      )}
+          )}
+          <p class="co-fine co-only-wa">Se abre WhatsApp con tu pedido listo para enviar. Te respondemos personalmente para confirmar el pago y el envío.</p>
+        </aside>
+      </form>
     </div>
   </section>
 </Shop>
@@ -537,31 +584,64 @@ const ready = payEnabled && quoteEnabled;
     height: 1rem;
     color: var(--ok);
   }
-  .co-alt {
-    display: grid;
-    gap: var(--s-2);
-    padding-top: var(--s-4);
-    border-top: 1px solid var(--line);
-    font-size: 0.8125rem;
-    color: var(--ink-2);
+  /* Mercado Pago online («mp») o pedido por WhatsApp («wa»): cada modo muestra lo suyo. */
+  .co-grid[data-mode='wa'] .co-only-mp,
+  .co-grid[data-mode='mp'] .co-only-wa {
+    display: none;
   }
-  .co-alt-btn {
+  .co-methods :global(.co-method[hidden]) {
+    display: none;
+  }
+  .co-methods :global(.co-method.is-disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .co-pays .co-method-name {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .co-pays .co-method-name :global(svg) {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    color: var(--gold-700);
+  }
+  .co-sub {
+    margin-top: var(--s-2);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .co-totals .co-cuotas {
+    color: var(--gold-700);
+  }
+  .co-totals .co-cuotas dd {
+    font-weight: 600;
+  }
+  .co-sent {
+    padding: var(--s-3) var(--s-4);
+    border-left: 2px solid var(--ok);
+    background: var(--paper);
+    font-size: var(--step--1);
+    color: var(--ink);
+  }
+  .co-sent :global(a) {
+    text-decoration: underline;
+  }
+  .co-pay .co-only-wa {
     display: inline-flex;
     align-items: center;
-    gap: var(--s-2);
-    justify-self: start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ink);
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-    cursor: pointer;
+    gap: 0.55rem;
   }
-  .co-alt-btn :global(svg) {
-    width: 1.1rem;
-    height: 1.1rem;
+  .co-pay :global(svg) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .co-fine {
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    text-align: center;
   }
 
   @media (max-width: 56rem) {

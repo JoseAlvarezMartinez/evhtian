@@ -23,7 +23,7 @@ import {
   ANDREANI_CONTRATO_SUCURSAL,
   ANDREANI_SUCURSAL_ORIGEN,
 } from 'astro:env/server';
-import { site } from '../config/site';
+import { maxPrice } from '../config/site';
 import { parcel } from '../config/shipping';
 
 const API = 'https://apis.andreani.com/v1/tarifas';
@@ -64,8 +64,9 @@ async function tariff(contract: string, cp: string, items: number): Promise<Atte
     cpDestino: cp,
     contrato: contract,
     cliente: cliente!,
-    // Un solo bulto con todos los ambos: volumen en cm³, peso en kg y valor declarado (seguro) en pesos.
-    'bultos[0][valorDeclarado]': String(site.price * items),
+    // Un solo bulto con todos los ambos: volumen en cm³, peso en kg y valor declarado (seguro) en pesos. La cotización
+    // solo conoce la cantidad, así que se declara cada ambo al precio del más caro (cubre cualquier combinación).
+    'bultos[0][valorDeclarado]': String(maxPrice * items),
     'bultos[0][volumen]': String(parcel.cm3 * items),
     'bultos[0][kilos]': String(Math.round(parcel.kg * items * 100) / 100),
   });

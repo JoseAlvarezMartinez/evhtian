@@ -3,7 +3,7 @@
 import ProductVisual from './ProductVisual.astro';
 import Icon from './Icon.astro';
 import { colors, stockFor, type ColorId, type Model } from '../data/catalog';
-import { site, formatARS, saleOff, saleSaving } from '../config/site';
+import { site, formatARS, saleOffOf, savingOf, priceOf, listPriceOf } from '../config/site';
 
 interface Props {
   model: Model;
@@ -24,16 +24,16 @@ const stockText =
   <div class="card-media">
     <ProductVisual model={model.id} color={color} uid={uid} sizes="(min-width: 900px) 44vw, 92vw" />
     <span class="card-chip">Chaqueta + pantalón</span>
-    {sale && <span class="sale-badge card-off">{saleOff}% OFF</span>}
+    {sale && <span class="sale-badge card-off">{saleOffOf(model.id)}% OFF</span>}
   </div>
   <div class="card-body">
     <div class="card-title">
       <Heading class="card-name">
         <a class="card-link" href={`${href}?color=${color}`} data-viewer-link>Ambo {model.name}</a>
       </Heading>
-      <p class="card-price tnum">{sale && <><s class="was"><span class="sr-only">Antes: </span>{formatARS(site.listPrice)}</s> <span class="sr-only">Ahora: </span></>}{formatARS(site.price)}</p>
+      <p class="card-price tnum">{sale && <><s class="was"><span class="sr-only">Antes: </span>{formatARS(listPriceOf(model.id))}</s> <span class="sr-only">Ahora: </span></>}{formatARS(priceOf(model.id))}</p>
     </div>
-    {sale && <p class="card-sale"><span class="saving">Ahorrás {formatARS(saleSaving)}</span> · hasta el {sale.until}</p>}
+    {sale && <p class="card-sale"><span class="saving">Ahorrás {formatARS(savingOf(model.id))}</span> · hasta el {sale.until}</p>}
     <p class:list={['card-stock', inStock === 0 && 'is-out']} data-card-stock={model.id}><span class="card-stock-dot" aria-hidden="true"></span><span data-card-stock-text>{stockText}</span></p>
     <p class="card-tagline">{model.tagline}</p>
     <p class="card-teaser">{model.teaser}</p>

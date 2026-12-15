@@ -4,7 +4,7 @@
  * Pago aprobado: vacía el carrito y manda la compra al Pixel con event_id «mp-<pago>», el mismo que usa /api/mp/
  * para la API de Conversiones, así Meta la cuenta una sola vez. Todo el texto se inserta con textContent.
  */
-import { formatARS, site, whatsappHref } from '../config/site';
+import { formatARS, priceOf, whatsappHref } from '../config/site';
 import { andreaniDays, dispatchDays } from '../config/shipping';
 import { colors, models, skuFor, type ColorId, type LineItem, type ModelId } from '../data/catalog';
 import { clearCart } from './cart-store';
@@ -93,7 +93,7 @@ const reasons: Record<string, string> = {
     list.replaceChildren(
       ...order.items.map((i) => {
         const li = el('li');
-        li.append(el('span', undefined, `${i.qty} × Ambo ${modelName(i.model)} · ${colorName(i.color)} · Talle ${i.size}`), el('span', 'tnum', formatARS(i.qty * site.price)));
+        li.append(el('span', undefined, `${i.qty} × Ambo ${modelName(i.model)} · ${colorName(i.color)} · Talle ${i.size}`), el('span', 'tnum', formatARS(i.qty * priceOf(i.model))));
         return li;
       }),
     );
@@ -181,7 +181,7 @@ function purchase(order: Order) {
   }
   const bySku = new Map<string, number>();
   for (const i of order.items) bySku.set(skuFor(i.model, i.color), (bySku.get(skuFor(i.model, i.color)) ?? 0) + i.qty);
-  const contents = [...bySku].map(([id, quantity]) => ({ id, quantity, item_price: site.price }));
+  const contents = [...bySku].map(([id, quantity]) => ({ id, quantity, item_price: priceOf(id.split('-')[0] as ModelId) }));
   window.fbq?.(
     'track',
     'Purchase',

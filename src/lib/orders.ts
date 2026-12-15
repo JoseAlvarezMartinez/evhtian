@@ -4,7 +4,7 @@
  *
  * Solo para el servidor.
  */
-import { site } from '../config/site';
+import { priceOf } from '../config/site';
 import { isTigre, postalCode, provinces, quoteMaxItems, tigre } from '../config/shipping';
 import { colorById, encodeItems, isVariant, modelById, skuFor, type ColorId, type LineItem, type ModelId, type SizeId } from '../data/catalog';
 import { field, itemsOf, orderData, type Payment, type Preference } from './mercadopago';
@@ -154,7 +154,7 @@ export function toPreference(
       category_id: 'fashion',
       quantity: i.qty,
       currency_id: 'ARS' as const,
-      unit_price: site.price,
+      unit_price: priceOf(i.model),
     };
   });
   if (shipCost > 0) {
@@ -273,5 +273,5 @@ export async function fullOrder(p: Payment) {
 export function metaContents(items: LineItem[]) {
   const bySku = new Map<string, number>();
   for (const i of items) bySku.set(skuFor(i.model, i.color), (bySku.get(skuFor(i.model, i.color)) ?? 0) + i.qty);
-  return [...bySku].map(([id, quantity]) => ({ id, quantity, item_price: site.price }));
+  return [...bySku].map(([id, quantity]) => ({ id, quantity, item_price: priceOf(id.split('-')[0] as ModelId) }));
 }

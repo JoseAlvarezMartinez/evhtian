@@ -3,10 +3,10 @@
  * revelados al scroll y estado del header.
  * Sin dependencias. Todo el texto se inserta con textContent (sin innerHTML con datos).
  */
-import { site, formatARS, whatsappHref, installments, installmentsFor, installmentValue } from '../config/site';
+import { formatARS, whatsappHref, priceOf, listPriceOf, saleOffOf, savingOf, totalOf } from '../config/site';
 import { models, colors, sizes, skuFor, stockFor, stockLabel, type ColorId, type ModelId, type SizeId } from '../data/catalog';
 import { track, trackCustom, captureAttribution, attributionParams, newRef } from './tracking';
-import { setupShipQuotes, type ShipQuotes } from './shipping-quote';
+import { setupShipQuotes } from './shipping-quote';
 import { loadCart, storeCart, MAX_QTY, type Item } from './cart-store';
 
 captureAttribution();
@@ -37,8 +37,6 @@ const save = () => storeCart(cart);
 let cart: Item[] = loadCart();
 /** Formularios de compra de la página: se actualizan cuando cambia el pedido (stock disponible). */
 const buyForms: (() => void)[] = [];
-/** Cotizador de envío del pedido (Andreani): se crea al final, cuando la página ya está lista. */
-let shipQuotes: ShipQuotes | undefined;
 
 const sameItem = (a: Item, b: Omit<Item, 'qty'>) => a.model === b.model && a.color === b.color && a.size === b.size;
 
@@ -53,7 +51,7 @@ const available = (model: ModelId, color: ColorId) => Math.max(0, Math.min(stock
 
 function totals() {
   const qty = cart.reduce((s, i) => s + i.qty, 0);
-  return { qty, total: qty * site.price, saving: qty * (site.listPrice - site.price) };
+  return { qty, total: totalOf(cart), saving: cart.reduce((s, i) => s + i.qty * savingOf(i.model), 0) };
 }
 
 function addItem(item: Item) {
@@ -136,22 +134,9 @@ const setText = (sel: string, value: string) => {
   if (node) node.textContent = value;
 };
 
-/** Total del pedido, con el envío elegido si ya se cotizó (Andreani a domicilio o a sucursal). */
-function renderTotals() {
-  const { qty, total } = totals();
-  const ship = shipQuotes?.choice(qty);
-  const shipRow = $('[data-ship-row]');
-  if (shipRow) shipRow.hidden = !ship;
-  if (ship) {
-    setText('[data-ship-label]', `Envío (${ship.label})`);
-    setText('[data-ship-cost]', formatARS(ship.price));
-  }
-  setText('[data-total-label]', ship ? 'Total con envío' : 'Total');
-  setText('[data-total]', formatARS(total + (ship?.price ?? 0)));
-}
 
 function renderCart() {
-  const { qty, saving } = totals();
+  const { qty, total, saving } = totals();
 
   // Badge del header
   $$('[data-cart-count]').forEach((badge) => {
@@ -196,20 +181,17 @@ function renderCart() {
         rm.addEventListener('click', () => setQty(index, 0));
         controls.append(q, rm);
         info.append(controls);
-        li.append(thumb(item), info, el('p', 'it-price tnum', formatARS(item.qty * site.price)));
+        li.append(thumb(item), info, el('p', 'it-price tnum', formatARS(item.qty * priceOf(item.model))));
         return li;
       }),
     );
   }
 
-  renderTotals();
-  // Cuotas sin interés con débito (GOcuotas), calculadas sobre el total del pedido.
-  setText('[data-cuotas-note]', `${installmentsFor(qty)} con tu tarjeta de débito, a través de ${installments.provider}.`);
+  // Subtotal de los ambos: el envío y el medio de pago se eligen en /pagar/.
+  setText('[data-total]', formatARS(total));
   setText('[data-saving]', formatARS(saving));
   const savingRow = $('[data-saving-row]');
   if (savingRow) savingRow.hidden = saving <= 0;
-  // Si ya había un envío cotizado, se vuelve a cotizar con la nueva cantidad.
-  shipQuotes?.cartChanged(qty);
 
   dialog?.classList.toggle('has-items', qty > 0);
   // Lo que está en el pedido descuenta del stock que muestra cada ficha.
@@ -227,7 +209,6 @@ function bumpBadge() {
 function openCart() {
   if (!dialog || dialog.open) return;
   dialog.showModal();
-  shipQuotes?.cartOpened(totals().qty);
 }
 function closeCart() {
   dialog?.close();
@@ -235,6 +216,14 @@ function closeCart() {
 
 $$('[data-cart-open]').forEach((b) => b.addEventListener('click', openCart));
 $$('[data-cart-close]').forEach((b) => b.addEventListener('click', closeCart));
+// «Ir a pagar» estando ya en /pagar/ (abrió el carrito con «Modificar pedido»): solo cierra el carrito.
+$$('[data-go-pay]').forEach((a) =>
+  a.addEventListener('click', (e) => {
+    if (!location.pathname.startsWith('/pagar')) return;
+    e.preventDefault();
+    closeCart();
+  }),
+);
 dialog?.addEventListener('click', (e) => {
   if (e.target === dialog) closeCart();
 });
@@ -263,6 +252,10 @@ function setViewer(viewer: Element, opts: { model?: ModelId; color?: ColorId }) 
   $$('[data-viewer-model-name]', v).forEach((n) => (n.textContent = modelName(model)));
   $$('[data-viewer-color-name]', v).forEach((n) => (n.textContent = colorName(color)));
   $$<HTMLAnchorElement>('[data-viewer-link]', v).forEach((a) => (a.href = `/ambos/${model}/?color=${color}`));
+  // Precio del modelo elegido (panel rápido del inicio): Essential y Terra no cuestan lo mismo.
+  $$('[data-viewer-price]', v).forEach((n) => (n.textContent = formatARS(priceOf(model))));
+  $$('[data-viewer-list-price]', v).forEach((n) => (n.textContent = formatARS(listPriceOf(model))));
+  $$('[data-viewer-off]', v).forEach((n) => (n.textContent = `−${saleOffOf(model)}%`));
 }
 
 function syncForm(form: HTMLFormElement) {
@@ -336,7 +329,7 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
           color,
           ...(size && { size }),
           changed: t.matches('[data-color-input]') ? 'color' : 'size',
-          value: site.price,
+          value: priceOf(model),
           currency: 'ARS',
         });
       }
@@ -358,13 +351,13 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
     addItem({ model, color, size, qty });
     track('AddToCart', {
       content_ids: [skuFor(model, color)],
-      contents: [{ id: skuFor(model, color), quantity: qty, item_price: site.price }],
+      contents: [{ id: skuFor(model, color), quantity: qty, item_price: priceOf(model) }],
       content_name: `Ambo ${modelName(model)}`,
       content_type: 'product',
       model,
       color,
       size,
-      value: site.price * qty,
+      value: priceOf(model) * qty,
       currency: 'ARS',
     });
     qty = 1;
@@ -461,80 +454,10 @@ document.addEventListener('click', (e) => {
     content_type: 'product',
     model,
     color: shown,
-    value: site.price,
+    value: priceOf(model),
     currency: 'ARS',
   });
 })();
-
-/* --------------------------------------------------------------------------
-   Checkout por WhatsApp
-   -------------------------------------------------------------------------- */
-const checkout = $<HTMLFormElement>('[data-checkout]');
-checkout?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (!cart.length) return;
-  const data = new FormData(checkout);
-  // Texto libre de la clienta: sin caracteres de control ni invisibles (saltos de línea, cambio de dirección del
-  // texto, ancho cero) que puedan alterar cómo se lee el pedido, y como máximo 60 caracteres.
-  const clean = (v: FormDataEntryValue | null) =>
-    [...String(v ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, 60).join('');
-  const nombre = clean(data.get('nombre'));
-  const localidad = clean(data.get('localidad'));
-  const pago = clean(data.get('pago'));
-  const enCuotas = checkout.querySelector<HTMLInputElement>('input[data-pay="gocuotas"]')?.checked;
-  const { qty, total } = totals();
-  const ship = shipQuotes?.choice(qty);
-  const ref = newRef();
-
-  const lines: (string | null)[] = [
-    '¡Hola Evhtian! Quiero hacer este pedido:',
-    '',
-    ...cart.map((i) => `• ${i.qty} × Ambo ${modelName(i.model)} · ${colorName(i.color)} · Talle ${i.size}`),
-    '',
-    `Ambos: ${qty}`,
-    ship ? `Subtotal: ${formatARS(total)}` : `Total: ${formatARS(total)} (sin envío)`,
-    ship ? `Envío ${ship.label} (CP ${ship.cp}): ${formatARS(ship.price)}` : null,
-    ship ? `Total con envío: ${formatARS(total + ship.price)}` : null,
-    pago ? `Forma de pago: ${pago}` : null,
-    enCuotas ? `Valor de cada cuota: ${installmentValue(qty)}` : null,
-    nombre ? `Nombre: ${nombre}` : null,
-    localidad ? `Localidad: ${localidad}` : null,
-    '',
-    ship ? '¿Me confirman el pedido? ¡Gracias!' : '¿Me confirman el costo del envío? ¡Gracias!',
-    '',
-    `Código de pedido: ${ref}`,
-    '(Pedido sujeto a verificación de precios y disponibilidad)',
-  ];
-  const href = whatsappHref(lines.filter((l): l is string => l !== null).join('\n'));
-  // Conversión principal del sitio: la clienta manda su pedido por WhatsApp.
-  // Lead usa el código de pedido como event_id para poder cruzarlo con la venta cerrada.
-  const uniq = (xs: string[]) => [...new Set(xs)].join(',');
-  const order = {
-    content_ids: [...new Set(cart.map((i) => skuFor(i.model, i.color)))],
-    contents: cart.map((i) => ({ id: skuFor(i.model, i.color), quantity: i.qty, item_price: site.price, size: i.size })),
-    content_name: uniq(cart.map((i) => `Ambo ${modelName(i.model)}`)),
-    content_type: 'product',
-    num_items: qty,
-    model: uniq(cart.map((i) => i.model)),
-    color: uniq(cart.map((i) => i.color)),
-    size: uniq(cart.map((i) => i.size)),
-    order_ref: ref,
-    payment: pago || undefined,
-    value: total,
-    currency: 'ARS',
-    ...attributionParams(),
-  };
-  track('InitiateCheckout', order, `${ref}-ic`);
-  track('Lead', order, ref);
-  const link = el('a');
-  link.dataset.noTrack = '';
-  link.href = href;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  document.body.append(link);
-  link.click();
-  link.remove();
-});
 
 /* Cualquier otro link a WhatsApp (consultas, talles, cambios): evento Contact del Pixel y código de
    referencia al final del mensaje, para saber de qué campaña vino la consulta. */
@@ -691,17 +614,6 @@ if (payOnline) {
     .then((d: { stock?: Record<string, number>; live?: boolean } | null) => d?.live && d.stock && applyStock(d.stock))
     .catch(() => {});
   window.addEventListener('evhtian:stock', (e) => applyStock((e as CustomEvent<Record<string, number>>).detail));
-  // «Continuar al pago»: /pagar/ abre con el envío que eligió en el carrito.
-  $$('[data-pay-now]').forEach((a) =>
-    a.addEventListener('click', () => {
-      const method = $<HTMLInputElement>('[data-cart] [data-ship-options] input:checked')?.value;
-      try {
-        if (method) sessionStorage.setItem('evhtian-envio-v1', method);
-      } catch {
-        /* sin almacenamiento */
-      }
-    }),
-  );
 }
 // Pedido pagado (página /pedido/): el carrito queda vacío.
 window.addEventListener('evhtian:cart-clear', () => {
@@ -710,7 +622,7 @@ window.addEventListener('evhtian:cart-clear', () => {
   renderCart();
 });
 
-// Cotizadores de envío de la página (ficha, sección de envíos y pedido). Solo existen si la cuenta de Andreani está cargada.
-shipQuotes = setupShipQuotes(() => totals().qty, renderTotals);
+// Cotizadores de envío de la página (ficha y sección de envíos). Solo existen si la cuenta de Andreani está cargada.
+setupShipQuotes();
 
 renderCart();
