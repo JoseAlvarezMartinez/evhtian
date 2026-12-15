@@ -6,22 +6,17 @@ import { site, formatARS, cashZone, installments, installmentValue, priceOf, lis
 import { returnsPolicy, tigre, dispatchDays, andreaniDays } from '../config/shipping';
 import { quoteEnabled } from '../lib/andreani';
 import { payEnabled } from '../lib/mercadopago';
-import { colors, models, stock, type ModelId } from '../data/catalog';
+import { models, type ModelId } from '../data/catalog';
 
 /** «el Essential a $98.700 y el Terra a $105.400», con el monto que dé `amount` para cada modelo. */
 const perModel = (amount: (m: ModelId) => string, sep = ' a ') => models.map((m) => `el ${m.name}${sep}${amount(m.id)}`).join(' y ');
 
 const { sale } = site;
 
-/** Respuesta sobre el stock, armada con los números de src/data/catalog.ts. */
+/** Respuesta sobre el stock: no promete números (cambian con cada venta); la ficha muestra cuántos quedan. */
 const stockAnswer = (() => {
-  const counts = models.flatMap((m) => colors.map((c) => stock[m.id][c.id]));
   const names = models.map((m) => m.name).join(' y ');
-  const tail = `En la ficha de cada modelo ves cuántos quedan del color que elegís. Lo que está en stock lo despachamos en ${dispatchDays} días hábiles desde que se confirma el pago.`;
-  // Con el cobro online, el stock baja solo con cada venta: la respuesta no promete un número fijo.
-  if (!payEnabled && counts.every((n) => n > 0 && n === counts[0]))
-    return `Sí. Todos los colores de los dos modelos están en stock: hoy tenemos ${counts[0]} ambos de cada color en ${names}. ${tail}`;
-  return `Sí, tenemos stock propio de ${names}. ${tail}`;
+  return `Sí, tenemos stock propio de ${names}. En la ficha de cada modelo, al elegir el color, ves cuántos quedan de cada talle; si un talle dice «Stock agotado» en ese color, probá con otro color. Lo que está en stock lo despachamos en ${dispatchDays} días hábiles desde que se confirma el pago.`;
 })();
 
 export const faqs = [

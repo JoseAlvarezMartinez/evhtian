@@ -200,29 +200,60 @@ export const sizeRange = (model: string) => {
 };
 
 /**
- * Stock: ambos disponibles de cada color en cada modelo, sumando todos los talles (dato de la dueña, 2026-12-14:
- * 3 por color en Essential y en Terra), contados en la fecha de `stockCountedAt`. Se muestra en la ficha
- * («En stock: 3 disponibles en Bordó») y en las tarjetas, y limita cuántos se pueden sumar al pedido.
+ * Stock: ambos disponibles de cada modelo, en cada color y cada talle (conteo de la dueña del 15/12/2026), contados
+ * en la fecha de `stockCountedAt`. Un talle que no aparece o está en 0 es «Stock agotado». La ficha muestra debajo de
+ * cada talle cuántos quedan del color elegido, y el pedido no deja sumar más de los que hay.
  *
  * Con Mercado Pago activo (src/lib/stock.ts), las compras pagadas en la web después de `stockCountedAt` se
  * descuentan solas. Las ventas por WhatsApp (transferencia, efectivo, GOcuotas) no: cuando hay una, se vuelve a
- * contar, se ponen acá los números nuevos y se cambia `stockCountedAt` a ese momento. En 0 el color aparece
- * «Sin stock» y no se puede agregar.
+ * contar, se ponen acá los números nuevos y se cambia `stockCountedAt` a ese momento.
  */
-export const stock: Record<ModelId, Record<ColorId, number>> = {
-  essential: { bordo: 3, rosa: 3, negro: 3, marino: 3, verde: 3 },
-  terra: { bordo: 3, rosa: 3, negro: 3, marino: 3, verde: 3 },
+export const stock: Record<ModelId, Record<ColorId, Partial<Record<SizeId, number>>>> = {
+  essential: {
+    bordo: { XS: 2, S: 1, M: 2, L: 0 },
+    rosa: { XS: 1, S: 0, M: 0, L: 2 },
+    negro: { XS: 1, S: 1, M: 3, L: 0 },
+    marino: { XS: 1, S: 1, M: 1, L: 1 },
+    verde: { XS: 1, S: 2, M: 0, L: 3 },
+  },
+  terra: {
+    bordo: { S: 1, M: 3, L: 4 },
+    rosa: { S: 2, M: 1, L: 4 },
+    negro: { S: 1, M: 3, L: 3 },
+    marino: { S: 1, M: 5, L: 3 },
+    verde: { S: 2, M: 2, L: 4 },
+  },
 };
 
-/** Ambos disponibles de un modelo en un color (0 si no hay). */
-export const stockFor = (model: string, color: string) => stock[model as ModelId]?.[color as ColorId] ?? 0;
+/** Clave del stock de una variante con talle: «terra-bordo-M» (la misma que el ID del artículo en Mercado Pago). */
+export const stockKey = (model: string, color: string, size: string) => `${model}-${color}-${size}`;
+
+/**
+ * Ambos disponibles de un modelo en un color: de un talle, o de todos los talles juntos si no se pasa (0 si no hay).
+ * Un talle que el modelo no vende (Terra XS) da 0.
+ */
+export function stockFor(model: string, color: string, size?: string) {
+  const bySize = stock[model as ModelId]?.[color as ColorId];
+  if (!bySize) return 0;
+  const list = sizesFor(model);
+  if (size) return list.includes(size as SizeId) ? Math.max(0, bySize[size as SizeId] ?? 0) : 0;
+  return list.reduce((sum, s) => sum + Math.max(0, bySize[s] ?? 0), 0);
+}
 
 /** Momento en que se contaron los números de `stock`, con hora de Argentina. Las ventas online anteriores ya están descontadas. */
-export const stockCountedAt = '2026-12-14T00:00:00-03:00';
+export const stockCountedAt = '2026-12-15T19:20:00-03:00';
 
-/** Leyenda de stock de la ficha: «En stock: 3 disponibles en Bordó». */
-export const stockLabel = (n: number, colorName: string) =>
-  n <= 0 ? `Sin stock en ${colorName}` : n === 1 ? `En stock: último disponible en ${colorName}` : `En stock: ${n} disponibles en ${colorName}`;
+/**
+ * Leyenda de stock de la ficha. Sin talle: «En stock: 8 disponibles en Bordó». Con talle: «En stock: 3 disponibles
+ * en Bordó, talle M», «Último disponible en Bordó, talle S» o «Stock agotado en Bordó, talle L».
+ */
+export function stockLabel(n: number, colorName: string, size?: string) {
+  const where = size ? `${colorName}, talle ${size}` : colorName;
+  return n <= 0 ? `Stock agotado en ${where}` : n === 1 ? `En stock: último disponible en ${where}` : `En stock: ${n} disponibles en ${where}`;
+}
+
+/** Leyenda corta debajo de cada talle: «Quedan 3», «Queda 1», «Stock agotado». */
+export const sizeLeftLabel = (n: number) => (n <= 0 ? 'Stock agotado' : n === 1 ? 'Queda 1' : `Quedan ${n}`);
 
 /** SKU de cada variante (modelo + color). Es el mismo ID en los datos estructurados, en Meta y en el Pixel. */
 export const skuFor = (model: string, color: string) => `${model}-${color}`;

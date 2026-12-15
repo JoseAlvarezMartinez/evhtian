@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { colors, sizesFor, models, sizeChartFor, stockFor, stockLabel, type ColorId, type ModelId } from '../data/catalog';
+import { colors, sizesFor, models, sizeChartFor, stockFor, stockLabel, sizeLeftLabel, type ColorId, type ModelId } from '../data/catalog';
 import { whatsappHref } from '../config/site';
 const sizeAsk = whatsappHref('¡Hola Evhtian! Quiero que me ayuden a elegir mi talle.');
 
@@ -38,8 +38,8 @@ const hasGuide = sizeChartFor(model).length > 0;
     </div>
     <div class="swatches">
       {colors.map((c) => (
-        <label class:list={['swatch', `c-${c.id}`, stockFor(model, c.id) <= 0 && 'is-out']} title={stockFor(model, c.id) <= 0 ? `${c.name} (sin stock)` : c.name}>
-          <input type="radio" name={`${uid}-color`} value={c.id} checked={c.id === color} aria-label={stockFor(model, c.id) <= 0 ? `${c.name}, sin stock` : c.name} data-color-input />
+        <label class:list={['swatch', `c-${c.id}`, stockFor(model, c.id) <= 0 && 'is-out']} title={stockFor(model, c.id) <= 0 ? `${c.name} (stock agotado)` : c.name}>
+          <input type="radio" name={`${uid}-color`} value={c.id} checked={c.id === color} aria-label={stockFor(model, c.id) <= 0 ? `${c.name}, stock agotado` : c.name} data-color-input />
           <span class="swatch-dot"></span>
         </label>
       ))}
@@ -59,12 +59,17 @@ const hasGuide = sizeChartFor(model).length > 0;
         : <a href={sizeAsk} class="guide-link" target="_blank" rel="noopener noreferrer">¿Dudás con el talle? Te asesoramos</a>)}
     </div>
     <div class="sizes">
-      {sizesFor(model).map((s) => (
-        <label class="size">
-          <input type="radio" name={`${uid}-size`} value={s} aria-label={`Talle ${s}`} data-size-input />
-          <span>{s}</span>
-        </label>
-      ))}
+      {sizesFor(model).map((s) => {
+        // Cuántos quedan de ese talle en el color elegido (main.ts lo actualiza al cambiar de color y con el stock en vivo).
+        const n = stockFor(model, color, s);
+        return (
+          <label class:list={['size', n <= 0 && 'is-out']}>
+            <input type="radio" name={`${uid}-size`} value={s} disabled={n <= 0} aria-label={n <= 0 ? `Talle ${s}, stock agotado` : `Talle ${s}, ${sizeLeftLabel(n).toLowerCase()}`} data-size-input />
+            <span>{s}</span>
+            <small class="size-left" data-size-left aria-hidden="true">{sizeLeftLabel(n)}</small>
+          </label>
+        );
+      })}
     </div>
     <p class="size-hint" data-size-hint aria-live="polite"></p>
   </fieldset>

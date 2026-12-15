@@ -4,7 +4,7 @@
  * Sin dependencias. Todo el texto se inserta con textContent (sin innerHTML con datos).
  */
 import { formatARS, whatsappHref, priceOf, listPriceOf, saleOffOf, savingOf, totalOf } from '../config/site';
-import { models, colors, sizes, skuFor, stockFor, stockLabel, type ColorId, type ModelId, type SizeId } from '../data/catalog';
+import { models, colors, sizes, sizesFor, skuFor, stockFor, stockKey, stockLabel, sizeLeftLabel, type ColorId, type ModelId, type SizeId } from '../data/catalog';
 import { track, trackCustom, captureAttribution, attributionParams, newRef } from './tracking';
 import { setupShipQuotes } from './shipping-quote';
 import { loadCart, storeCart, MAX_QTY, type Item } from './cart-store';
@@ -40,14 +40,20 @@ const buyForms: (() => void)[] = [];
 
 const sameItem = (a: Item, b: Omit<Item, 'qty'>) => a.model === b.model && a.color === b.color && a.size === b.size;
 
-/* Stock: cada modelo tiene una cantidad por color (todos los talles juntos). La página trae la de
-   src/data/catalog.ts y, con Mercado Pago activo, se reemplaza por la de /api/stock/ (descuenta lo vendido online). */
+/* Stock: cada modelo tiene una cantidad por color y talle. La página trae la de src/data/catalog.ts y, con
+   Mercado Pago activo, se reemplaza por la de /api/stock/ (descuenta lo vendido online). Sin talle, suma todos. */
 let liveStock: Record<string, number> | null = null;
-const stockOf = (model: ModelId, color: ColorId) => liveStock?.[skuFor(model, color)] ?? stockFor(model, color);
-const inCart = (model: ModelId, color: ColorId) =>
-  cart.reduce((s, i) => s + (i.model === model && i.color === color ? i.qty : 0), 0);
-/** Cuántos más de ese modelo y color se pueden sumar al pedido. */
-const available = (model: ModelId, color: ColorId) => Math.max(0, Math.min(stockOf(model, color), MAX_QTY) - inCart(model, color));
+const stockOf = (model: ModelId, color: ColorId, size?: SizeId): number =>
+  size
+    ? Math.max(0, liveStock?.[stockKey(model, color, size)] ?? stockFor(model, color, size))
+    : sizesFor(model).reduce((sum, s) => sum + stockOf(model, color, s), 0);
+const inCart = (model: ModelId, color: ColorId, size?: SizeId) =>
+  cart.reduce((s, i) => s + (i.model === model && i.color === color && (!size || i.size === size) ? i.qty : 0), 0);
+/** Cuántos más de ese modelo, color y talle se pueden sumar al pedido (sin talle: de todos los talles juntos). */
+const available = (model: ModelId, color: ColorId, size?: SizeId): number =>
+  size
+    ? Math.max(0, Math.min(stockOf(model, color, size), MAX_QTY) - inCart(model, color, size))
+    : Math.min(MAX_QTY, sizesFor(model).reduce((sum, s) => sum + available(model, color, s), 0));
 
 function totals() {
   const qty = cart.reduce((s, i) => s + i.qty, 0);
@@ -55,7 +61,7 @@ function totals() {
 }
 
 function addItem(item: Item) {
-  const qty = Math.min(item.qty, available(item.model, item.color));
+  const qty = Math.min(item.qty, available(item.model, item.color, item.size));
   if (qty <= 0) return;
   const found = cart.find((i) => sameItem(i, item));
   if (found) found.qty += qty;
@@ -69,7 +75,7 @@ function setQty(index: number, qty: number) {
   const item = cart[index];
   if (!item) return;
   if (qty <= 0) cart.splice(index, 1);
-  else item.qty = Math.min(qty, item.qty + available(item.model, item.color));
+  else item.qty = Math.min(qty, item.qty + available(item.model, item.color, item.size));
   save();
   renderCart();
 }
@@ -169,7 +175,7 @@ function renderCart() {
         const val = el('span', 'qty-value tnum', String(item.qty));
         const inc = el('button');
         inc.type = 'button';
-        inc.disabled = available(item.model, item.color) <= 0;
+        inc.disabled = available(item.model, item.color, item.size) <= 0;
         inc.setAttribute('aria-label', `Sumar uno: Ambo ${modelName(item.model)} ${colorName(item.color)} talle ${item.size}`);
         inc.append(iconSvg('plus'));
         inc.addEventListener('click', () => setQty(index, item.qty + 1));
@@ -280,23 +286,48 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
   const current = () => ({
     model: (selectedValue(form, 'data-model-input') ?? form.dataset.model) as ModelId,
     color: selectedValue(form, 'data-color-input') as ColorId | undefined,
+    size: selectedValue(form, 'data-size-input') as SizeId | undefined,
   });
 
-  /* Stock del color elegido: leyenda, tope de cantidad y botón de agregar. */
-  const renderQty = () => {
+  /* Cada talle muestra cuántos quedan en el color elegido; los agotados no se pueden elegir. Si el talle que
+     estaba elegido no está en el color nuevo, se desmarca y se avisa. */
+  const renderSizes = () => {
     const { model, color } = current();
-    const left = color ? available(model, color) : MAX_QTY;
-    const total = color ? stockOf(model, color) : 0;
+    if (!color) return;
+    $$<HTMLInputElement>('input[data-size-input]', form).forEach((input) => {
+      const size = input.value as SizeId;
+      const n = stockOf(model, color, size);
+      const out = n <= 0;
+      if (out && input.checked) {
+        input.checked = false;
+        if (hint) hint.textContent = `El talle ${size} está agotado en ${colorName(color)}: elegí otro talle o color.`;
+      }
+      input.disabled = out;
+      input.setAttribute('aria-label', out ? `Talle ${size}, stock agotado` : `Talle ${size}, ${sizeLeftLabel(n).toLowerCase()}`);
+      const label = input.closest('.size');
+      label?.classList.toggle('is-out', out);
+      const left = label && $('[data-size-left]', label);
+      if (left) left.textContent = sizeLeftLabel(n);
+    });
+  };
+
+  /* Stock del color y talle elegidos: leyenda, tope de cantidad y botón de agregar. */
+  const renderQty = () => {
+    renderSizes();
+    const { model, color, size } = current();
+    const left = color ? available(model, color, size) : MAX_QTY;
+    const total = color ? stockOf(model, color, size) : 0;
     qty = Math.max(1, Math.min(qty, left));
     if (qtyValue) qtyValue.textContent = String(qty);
     if (dec) dec.disabled = qty <= 1;
     if (inc) inc.disabled = qty >= left;
     if (addBtn) addBtn.disabled = left <= 0;
     if (color && stockText && stockLine) {
+      const where = size ? `${colorName(color)}, talle ${size}` : colorName(color);
       stockText.textContent =
         total > 0 && left <= 0
-          ? `Ya sumaste a tu pedido ${total === 1 ? 'el último disponible' : `los ${total} disponibles`} en ${colorName(color)}`
-          : stockLabel(total, colorName(color));
+          ? `Ya sumaste a tu pedido ${total === 1 ? 'el último disponible' : `los ${total} disponibles`} en ${where}`
+          : stockLabel(total, colorName(color), size);
       stockLine.classList.toggle('is-out', left <= 0);
     }
   };
@@ -312,7 +343,7 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
 
   form.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.matches('[data-size-input]') && hint) hint.textContent = '';
+    if (t.matches('[data-size-input], [data-color-input]') && hint) hint.textContent = '';
     syncForm(form);
     renderQty();
     // Eligió color o talle: intención media (sirve para públicos de MOFU/BOFU).
@@ -346,8 +377,8 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
       $<HTMLInputElement>('[data-size-input]', form)?.focus();
       return;
     }
-    if (!color || available(model, color) <= 0) return;
-    qty = Math.min(qty, available(model, color));
+    if (!color || available(model, color, size) <= 0) return;
+    qty = Math.min(qty, available(model, color, size));
     addItem({ model, color, size, qty });
     track('AddToCart', {
       content_ids: [skuFor(model, color)],
@@ -411,7 +442,8 @@ $$<HTMLFormElement>('form[data-buy]').forEach((form) => {
     if (e.target === guide) return guide.close();
     const row = (e.target as Element).closest<HTMLElement>('[data-size-row]');
     const input = row && $<HTMLInputElement>(`input[data-size-input][value="${row.dataset.sizeRow}"]`, form);
-    if (!input || input.checked) return;
+    // Un talle agotado en el color elegido no se puede elegir desde la tabla.
+    if (!input || input.checked || input.disabled) return;
     input.checked = true;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
@@ -440,11 +472,13 @@ document.addEventListener('click', (e) => {
     const input = $<HTMLInputElement>(`input[data-color-input][value="${color}"]`, form);
     if (input) input.checked = true;
   }
+  syncForm(form);
+  // Los talles se actualizan con el color del link antes de marcar el talle: si está agotado en ese color, no se marca.
+  buyForms.forEach((refresh) => refresh());
   if (size && sizes.includes(size as SizeId)) {
     const input = $<HTMLInputElement>(`input[data-size-input][value="${size}"]`, form);
-    if (input) input.checked = true;
+    if (input && !input.disabled) input.checked = true;
   }
-  syncForm(form);
   buyForms.forEach((refresh) => refresh());
   const model = form.dataset.model as ModelId;
   const shown = (selectedValue(form, 'data-color-input') ?? page?.getAttribute('data-color')) as ColorId;
@@ -566,15 +600,17 @@ function applyStock(map: Record<string, number>) {
   const gone: string[] = [];
   for (const m of models) {
     for (const c of colors) {
-      let extra = inCart(m.id, c.id) - Math.max(0, stockOf(m.id, c.id));
-      if (extra <= 0) continue;
-      gone.push(`Ambo ${m.name} ${colorName(c.id)}`);
-      for (let i = cart.length - 1; i >= 0 && extra > 0; i--) {
-        const it = cart[i]!;
-        if (it.model !== m.id || it.color !== c.id) continue;
-        const take = Math.min(it.qty, extra);
-        it.qty -= take;
-        extra -= take;
+      for (const sz of m.sizes) {
+        let extra = inCart(m.id, c.id, sz) - stockOf(m.id, c.id, sz);
+        if (extra <= 0) continue;
+        gone.push(`Ambo ${m.name} ${colorName(c.id)} talle ${sz}`);
+        for (let i = cart.length - 1; i >= 0 && extra > 0; i--) {
+          const it = cart[i]!;
+          if (it.model !== m.id || it.color !== c.id || it.size !== sz) continue;
+          const take = Math.min(it.qty, extra);
+          it.qty -= take;
+          extra -= take;
+        }
       }
     }
   }
@@ -600,10 +636,10 @@ function applyStock(map: Record<string, number>) {
     const model = (selectedValue(form, 'data-model-input') ?? form.dataset.model) as ModelId;
     const name = colorName(input.value as ColorId);
     const out = stockOf(model, input.value as ColorId) <= 0;
-    input.setAttribute('aria-label', out ? `${name}, sin stock` : name);
+    input.setAttribute('aria-label', out ? `${name}, stock agotado` : name);
     const swatch = input.closest('.swatch');
     swatch?.classList.toggle('is-out', out);
-    swatch?.setAttribute('title', out ? `${name} (sin stock)` : name);
+    swatch?.setAttribute('title', out ? `${name} (stock agotado)` : name);
   });
   renderCart();
 }

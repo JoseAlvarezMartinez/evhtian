@@ -5,14 +5,16 @@
  *
  * Solo para el servidor.
  */
-import { colors, models, skuFor, stock, stockCountedAt } from '../data/catalog';
+import { colors, models, stockFor, stockKey, stockCountedAt } from '../data/catalog';
 import { holdsStock, itemsOf, payEnabled, searchPayments } from './mercadopago';
 
-/** Ambos disponibles por SKU (essential-bordo). Puede dar negativo si se vendió de más: se ve en /pedidos/. */
+/** Ambos disponibles por modelo, color y talle (essential-bordo-M). Puede dar negativo si se vendió de más: se ve en /pedidos/. */
 export type StockMap = Record<string, number>;
 
 export const countedStock = (): StockMap =>
-  Object.fromEntries(models.flatMap((m) => colors.map((c) => [skuFor(m.id, c.id), stock[m.id][c.id]])));
+  Object.fromEntries(
+    models.flatMap((m) => colors.flatMap((c) => m.sizes.map((s) => [stockKey(m.id, c.id, s), stockFor(m.id, c.id, s)]))),
+  );
 
 let cached: { at: number; map: StockMap } | null = null;
 const TTL = 20_000;
@@ -26,8 +28,8 @@ export async function liveStock({ fresh = false } = {}): Promise<{ map: StockMap
     const payments = await searchPayments(Date.parse(stockCountedAt));
     for (const p of payments.filter((x) => holdsStock(x))) {
       for (const item of await itemsOf(p)) {
-        const sku = skuFor(item.model, item.color);
-        if (sku in map) map[sku] = (map[sku] ?? 0) - item.qty;
+        const key = stockKey(item.model, item.color, item.size);
+        if (key in map) map[key] = (map[key] ?? 0) - item.qty;
       }
     }
     cached = { at: Date.now(), map };

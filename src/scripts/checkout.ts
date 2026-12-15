@@ -476,11 +476,12 @@ function setup(form: HTMLFormElement) {
     );
   }
 
-  const names = (skus: string[]) =>
-    skus
-      .map((sku) => {
-        const [m, c] = sku.split('-') as [ModelId, ColorId];
-        return `Ambo ${modelName(m)} ${colorName(c)}`;
+  // Claves del stock que faltan («terra-bordo-M») en texto: «Ambo Terra Bordó talle M».
+  const names = (keys: string[]) =>
+    keys
+      .map((key) => {
+        const [m, c, s] = key.split('-') as [ModelId, ColorId, string | undefined];
+        return `Ambo ${modelName(m)} ${colorName(c)}${s ? ` talle ${s}` : ''}`;
       })
       .join(', ');
 

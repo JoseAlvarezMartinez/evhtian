@@ -9,7 +9,7 @@
 import type { APIRoute } from 'astro';
 import { totalOf } from '../../config/site';
 import { tigre } from '../../config/shipping';
-import { skuFor } from '../../data/catalog';
+import { stockKey } from '../../data/catalog';
 import { branchById, quote } from '../../lib/andreani';
 import { createPreference, payEnabled } from '../../lib/mercadopago';
 import { parseOrder, shipLabel, toPreference } from '../../lib/orders';
@@ -41,8 +41,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   // Stock en vivo (sin la memoria de 20 s): si algo se vendió mientras armaba el pedido, se le avisa.
   const { map } = await liveStock({ fresh: true });
   const wanted = new Map<string, number>();
-  for (const i of order.items) wanted.set(skuFor(i.model, i.color), (wanted.get(skuFor(i.model, i.color)) ?? 0) + i.qty);
-  const short = [...wanted].filter(([sku, n]) => n > (map[sku] ?? 0)).map(([sku]) => sku);
+  for (const i of order.items) {
+    const key = stockKey(i.model, i.color, i.size);
+    wanted.set(key, (wanted.get(key) ?? 0) + i.qty);
+  }
+  const short = [...wanted].filter(([key, n]) => n > (map[key] ?? 0)).map(([key]) => key);
   if (short.length) return json(409, { error: 'sin-stock', faltan: short, stock: publicStock(map) });
 
   // Envío: se vuelve a cotizar acá, con la cantidad real del pedido.

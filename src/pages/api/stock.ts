@@ -1,5 +1,5 @@
 /**
- * GET /api/stock/: ambos disponibles por modelo y color ({ stock: { "essential-bordo": 3, … }, live }).
+ * GET /api/stock/: ambos disponibles por modelo, color y talle ({ stock: { "essential-bordo-M": 2, … }, live }).
  * Las fichas y el carrito lo piden al cargar para mostrar el stock real (las páginas son estáticas).
  * La CDN de Vercel lo guarda 20 segundos; el navegador, nada.
  */

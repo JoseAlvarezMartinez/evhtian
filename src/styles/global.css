@@ -555,6 +555,35 @@ textarea {
   outline: 2px solid var(--gold-700);
   outline-offset: 2px;
 }
+/* Cuántos quedan de cada talle en el color elegido («Quedan 3», «Stock agotado»). */
+.size-left {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  font-weight: 500;
+  text-align: center;
+  /* En celulares muy angostos «Stock agotado» pasa a dos líneas en vez de pisar el talle de al lado. */
+  text-wrap: balance;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+.size.is-out .size-left {
+  color: var(--ink-3);
+}
+.size.is-out input {
+  cursor: not-allowed;
+}
+.size.is-out span {
+  border-style: dashed;
+  color: var(--ink-3);
+  background: var(--paper-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.size.is-out:hover span {
+  border-color: var(--line-strong);
+}
 .size-hint {
   font-size: var(--step--1);
   color: var(--danger);

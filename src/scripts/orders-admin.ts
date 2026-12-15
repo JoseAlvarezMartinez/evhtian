@@ -3,7 +3,7 @@
  * La contraseña queda solo en esta pestaña (sessionStorage). Todo el texto se inserta con textContent.
  */
 import { formatARS } from '../config/site';
-import { colors, models, skuFor, type ColorId, type LineItem, type ModelId } from '../data/catalog';
+import { colors, models, stockKey, type ColorId, type LineItem, type ModelId } from '../data/catalog';
 
 type Order = {
   id: string;
@@ -115,20 +115,22 @@ function render(data: Data) {
   if (body) body.hidden = false;
   if (tools) tools.hidden = false;
 
-  // Stock: una fila por modelo, una columna por color.
+  // Stock: una fila por modelo y talle, una columna por color.
   const table = $('[data-admin-stock]');
   if (table) {
     const head = el('tr');
-    head.append(el('th', undefined, 'Modelo'), ...colors.map((c) => el('th', undefined, c.name)));
-    const rows = models.map((m) => {
-      const tr = el('tr');
-      tr.append(el('th', undefined, m.name));
-      for (const c of colors) {
-        const n = data.stock[skuFor(m.id, c.id)] ?? 0;
-        tr.append(el('td', n <= 0 ? 'is-out' : n === 1 ? 'is-low' : undefined, n < 0 ? `${n} (vendido de más)` : String(n)));
-      }
-      return tr;
-    });
+    head.append(el('th', undefined, 'Modelo y talle'), ...colors.map((c) => el('th', undefined, c.name)));
+    const rows = models.flatMap((m) =>
+      m.sizes.map((s) => {
+        const tr = el('tr');
+        tr.append(el('th', undefined, `${m.name} ${s}`));
+        for (const c of colors) {
+          const n = data.stock[stockKey(m.id, c.id, s)] ?? 0;
+          tr.append(el('td', n <= 0 ? 'is-out' : n === 1 ? 'is-low' : undefined, n < 0 ? `${n} (vendido de más)` : String(n)));
+        }
+        return tr;
+      }),
+    );
     const thead = el('thead');
     thead.append(head);
     const tbody = el('tbody');
